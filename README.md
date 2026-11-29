@@ -402,6 +402,61 @@ console.log(report.finalContext.reviewed); // true
 
 ---
 
+## Autonomous Trade Document & Logistics Compliance Engine
+
+`edgeinfer` provides a typed, deterministic compliance and document verification pipeline (`LogisticsCompliancePipeline`, `validateTradeDocument`) for processing global supply chain records—such as commercial invoices, bills of lading, and customs declarations.
+
+Features:
+- **Multi-Corridor Document Validation**: Performs automated checks across origin/destination pairs, validating tariff classifications (HS codes), prohibited goods prefixes, and total sum mathematical integrity.
+- **Reconciliation Engine**: Reconciles commercial invoices with carrier bills of lading, identifying weight and value discrepancies with configurable tolerance bands (default 2%).
+- **Deterministic Cryptographic Audit Records**: Every validation and reconciliation generates a SHA-256 cryptographic audit checksum over canonical JSON payloads, providing a tamper-evident audit trail.
+- **Human-in-the-Loop Risk Gating**: Scores consignment risk (0.0 to 1.0) and automatically flags high-value consignments or dual-use goods for operator review before final release.
+
+### Runnable Example
+
+```typescript
+import { LogisticsCompliancePipeline } from 'edgeinfer';
+
+const pipeline = new LogisticsCompliancePipeline();
+
+const audit = await pipeline.validateTradeDocument({
+  id: 'INV-2026-EU-01',
+  documentType: 'commercial_invoice',
+  originCountry: 'NL',
+  destinationCountry: 'DE',
+  currency: 'EUR',
+  totalValue: 1250.50,
+  exporter: 'Rotterdam Logistics B.V.',
+  importer: 'Frankfurt Distribution GmbH',
+  lineItems: [
+    {
+      description: 'Precision industrial valves',
+      hsCode: '8481.80.90',
+      quantity: 10,
+      unitPrice: 100.00,
+      totalAmount: 1000.00,
+    },
+    {
+      description: 'High-tensile sealing gaskets',
+      hsCode: '40169300',
+      quantity: 50,
+      unitPrice: 5.01,
+      totalAmount: 250.50,
+    },
+  ],
+});
+
+console.log(audit.compliant); // true
+console.log(audit.requiresHumanInTheLoop); // false
+console.log(audit.auditChecksum); // 64-character SHA-256 string
+```
+
+### Limitations
+- Statutory trade corridor lists and tariff rules are evaluated locally in-process; live governmental single-window API integration (e.g., ATLAS, ACE, Douane) requires external network adapters.
+- OCR text extraction from raw scanned PDF/TIFF files must occur upstream before passing structured line items to the validator.
+
+---
+
 ## 📄 License
 
 **[MIT](LICENSE)** — free to use, copy, modify, merge, publish, distribute, sublicense, and sell,

@@ -15,6 +15,7 @@ export * from './matryoshka';
 export * from './speculative';
 export * from './onnx-lm';
 export * from './agent-workflow';
+export * from './logistics-compliance';
 
 // Opt-in paged-attention building blocks (not wired into EdgeInfer.generate).
 export {
