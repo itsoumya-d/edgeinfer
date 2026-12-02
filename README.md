@@ -457,6 +457,31 @@ console.log(audit.auditChecksum); // 64-character SHA-256 string
 
 ---
 
+### Client Deal Underwriting & Provenance Gate
+
+`evaluateClientDealDeployment` (`src/deal-underwriting-gate.ts`) validates client workflow outputs against confirmed transaction confidence ranges, verifies data-room source provenance asynchronously, enforces security review gates, and generates deterministic audit checksums before release.
+
+```ts
+import { evaluateClientDealDeployment } from 'edgeinfer';
+
+const report = await evaluateClientDealDeployment(
+  {
+    dealId: 'deal-01',
+    clientTenantId: 'fund-alpha',
+    workflowTemplateId: 'ic-memo-v2',
+    securityReviewed: true,
+    items: [
+      { metric: 'cap_rate', predictedValue: 0.055, confirmedRange: [0.05, 0.06], sourceRef: 'cell:D14', documentId: 'om.pdf' },
+    ],
+  },
+  async () => true,
+);
+console.log(report.approved, report.hitRate, report.deterministicChecksum);
+```
+
+#### Limits
+- Deterministic range and provenance checks operate over structured numerical metrics; PDF/Excel ingestion and OCR extraction happen upstream via document connectors.
+
 ## 📄 License
 
 **[MIT](LICENSE)** — free to use, copy, modify, merge, publish, distribute, sublicense, and sell,

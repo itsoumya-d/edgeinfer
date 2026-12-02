@@ -756,6 +756,40 @@ declare function validateTradeDocument(doc: TradeDocument, options?: {
     signal?: AbortSignal;
 }): Promise<ComplianceAuditReport>;
 
+type DealGateErrorCode = 'EMPTY_INPUT' | 'MALFORMED_INPUT' | 'DEPENDENCY_FAILED';
+declare class DealGateError extends Error {
+    readonly code: DealGateErrorCode;
+    constructor(code: DealGateErrorCode, message: string);
+}
+interface TransactionLineItem {
+    metric: string;
+    predictedValue: number;
+    confirmedRange: [number, number];
+    sourceRef: string;
+    documentId: string;
+}
+interface UnderwritingRequest {
+    dealId: string;
+    clientTenantId: string;
+    workflowTemplateId: string;
+    items: TransactionLineItem[];
+    securityReviewed: boolean;
+    confidenceThreshold?: number;
+}
+interface UnderwritingReport {
+    dealId: string;
+    clientTenantId: string;
+    hitRate: number;
+    verifiedCount: number;
+    flaggedMetrics: string[];
+    provenanceRefs: string[];
+    approved: boolean;
+    deterministicChecksum: string;
+    summary: string;
+}
+type DealSourceResolver = (documentId: string, sourceRef: string) => Promise<boolean>;
+declare function evaluateClientDealDeployment(request: UnderwritingRequest, sourceResolver: DealSourceResolver): Promise<UnderwritingReport>;
+
 declare const PAGED_ATTENTION_BLOCK_SIZE = 16;
 declare const PAGED_ATTENTION_MAX_HEAD_DIM = 128;
 declare const PAGED_ATTENTION_WORKGROUP_SIZE = 64;
@@ -817,4 +851,4 @@ declare function calculateKernelThroughput(elements: number, durationMs: number,
 };
 declare function cpuReferenceReduction(data: Float32Array): number;
 
-export { AgentWorkflowEngine, AgentWorkflowError, type AgentWorkflowErrorCode, type AgentWorkflowExecutionReport, type AgentWorkflowOptions, type AudioFramingOptions, AudioProcessor, type AudioTensorOutput, type ChatMessage, type ChatOptions, type ChatResult, type ClassificationResult, type ComplianceAuditReport, type ComplianceRule, type DecodeResult, type Detection, type DownloadOptions, EdgeInfer, type EdgeInferOptions, type EmbedFn, type EncodingResult, EventEmitter, type GPUCapabilities, type GenerateOptions, type GenerationEvent, type GenerationResult, type GpuBenchmarkResult, type GpuKernelConfig, ImageProcessor, IndexedDbVectorStore, type LanguageModel, type LeverageScoreReport, LogisticsComplianceError, type LogisticsComplianceErrorCode, LogisticsCompliancePipeline, type LogitPolicy, MatryoshkaIndex, type MatryoshkaOptions, type MelSpectrogramOptions, MemoryVectorStore, MockLanguageModel, ModelCache, type ModelOptions, type ModelState, OnnxCausalLM, type OnnxCausalOptions, PAGED_ATTENTION_BLOCK_SIZE, PAGED_ATTENTION_MAX_HEAD_DIM, PAGED_ATTENTION_WGSL, PAGED_ATTENTION_WORKGROUP_SIZE, PagedAttentionError, type PagedAttentionErrorCode, type PagedAttentionParams, type PagedAttentionResult, type ReconciliationReport, RuntimeManager, type SearchOptions, type SearchResult, SpeculativeDecoder, type SpeculativeGenerationResult, type SpeculativeOptions, type SpeculativeStats, StreamingAudioBuffer, TENSOR_REDUCTION_WGSL, Tokenizer, type TokenizerConfig, type TradeDocument, type TradeDocumentType, type TradeLineItem, type VRAMProbeOptions, type VRAMProbeResult, type ValidationException, type VectorRecord, type VectorStore, type WorkflowStepConfig, type WorkflowStepResult, calculateKernelThroughput, cpuReferenceReduction, createMatryoshkaEmbedder, dequantizeInt8, embedMatryoshka, l2Normalize, probability, quantizeInt8, residualDistribution, runAgentWorkflow, runPagedAttention, sample, softmax, truncateAndNormalize, validateTradeDocument };
+export { AgentWorkflowEngine, AgentWorkflowError, type AgentWorkflowErrorCode, type AgentWorkflowExecutionReport, type AgentWorkflowOptions, type AudioFramingOptions, AudioProcessor, type AudioTensorOutput, type ChatMessage, type ChatOptions, type ChatResult, type ClassificationResult, type ComplianceAuditReport, type ComplianceRule, DealGateError, type DealGateErrorCode, type DealSourceResolver, type DecodeResult, type Detection, type DownloadOptions, EdgeInfer, type EdgeInferOptions, type EmbedFn, type EncodingResult, EventEmitter, type GPUCapabilities, type GenerateOptions, type GenerationEvent, type GenerationResult, type GpuBenchmarkResult, type GpuKernelConfig, ImageProcessor, IndexedDbVectorStore, type LanguageModel, type LeverageScoreReport, LogisticsComplianceError, type LogisticsComplianceErrorCode, LogisticsCompliancePipeline, type LogitPolicy, MatryoshkaIndex, type MatryoshkaOptions, type MelSpectrogramOptions, MemoryVectorStore, MockLanguageModel, ModelCache, type ModelOptions, type ModelState, OnnxCausalLM, type OnnxCausalOptions, PAGED_ATTENTION_BLOCK_SIZE, PAGED_ATTENTION_MAX_HEAD_DIM, PAGED_ATTENTION_WGSL, PAGED_ATTENTION_WORKGROUP_SIZE, PagedAttentionError, type PagedAttentionErrorCode, type PagedAttentionParams, type PagedAttentionResult, type ReconciliationReport, RuntimeManager, type SearchOptions, type SearchResult, SpeculativeDecoder, type SpeculativeGenerationResult, type SpeculativeOptions, type SpeculativeStats, StreamingAudioBuffer, TENSOR_REDUCTION_WGSL, Tokenizer, type TokenizerConfig, type TradeDocument, type TradeDocumentType, type TradeLineItem, type TransactionLineItem, type UnderwritingReport, type UnderwritingRequest, type VRAMProbeOptions, type VRAMProbeResult, type ValidationException, type VectorRecord, type VectorStore, type WorkflowStepConfig, type WorkflowStepResult, calculateKernelThroughput, cpuReferenceReduction, createMatryoshkaEmbedder, dequantizeInt8, embedMatryoshka, evaluateClientDealDeployment, l2Normalize, probability, quantizeInt8, residualDistribution, runAgentWorkflow, runPagedAttention, sample, softmax, truncateAndNormalize, validateTradeDocument };
