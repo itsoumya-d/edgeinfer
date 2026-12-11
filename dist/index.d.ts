@@ -790,6 +790,86 @@ interface UnderwritingReport {
 type DealSourceResolver = (documentId: string, sourceRef: string) => Promise<boolean>;
 declare function evaluateClientDealDeployment(request: UnderwritingRequest, sourceResolver: DealSourceResolver): Promise<UnderwritingReport>;
 
+type InferenceKind = 'classify' | 'detect' | 'generate';
+interface RubricCheckSpec {
+    id: 'valid_envelope' | 'normalized_scores' | 'clean_labels_and_text' | 'valid_bbox_geometry' | 'finite_latency_metadata';
+    weight: number;
+    threshold: number;
+    description: string;
+}
+interface InferenceRubric {
+    version: number;
+    passThreshold: number;
+    maxRounds: number;
+    checks: RubricCheckSpec[];
+}
+interface InferenceRecord {
+    id?: string;
+    kind: InferenceKind | string;
+    model: string;
+    provider?: string;
+    latencyMs?: number | string;
+    imageWidth?: number;
+    imageHeight?: number;
+    output: unknown;
+}
+interface VerificationIssue {
+    checkId: RubricCheckSpec['id'];
+    code: string;
+    field: string;
+    message: string;
+    mechanical: boolean;
+}
+interface CheckScore {
+    id: RubricCheckSpec['id'];
+    weight: number;
+    threshold: number;
+    earned: number;
+    passed: boolean;
+}
+interface VerifyResult {
+    recordId: string;
+    score: number;
+    passThreshold: number;
+    passed: boolean;
+    checkResults: CheckScore[];
+    issues: VerificationIssue[];
+}
+interface RepairLedgerEntry {
+    recordId: string;
+    round: number;
+    scoreBefore: number;
+    scoreAfter: number;
+    passed: boolean;
+    fixesApplied: string[];
+    humanReport: string[];
+}
+interface RepairResult {
+    record: InferenceRecord;
+    initialResult: VerifyResult;
+    finalResult: VerifyResult;
+    passed: boolean;
+    rounds: number;
+    ledger: RepairLedgerEntry[];
+    ledgerLines: string[];
+    humanReport: string[];
+    requiresHumanReview: boolean;
+}
+interface BatchEvalSummary {
+    total: number;
+    passedBefore: number;
+    passedAfter: number;
+    meanScoreBefore: number;
+    meanScoreAfter: number;
+    humanReviewCount: number;
+    results: RepairResult[];
+    ledgerLines: string[];
+}
+declare const DEFAULT_INFERENCE_RUBRIC: InferenceRubric;
+declare function verifyInferenceOutput(record: InferenceRecord, rubric?: InferenceRubric): VerifyResult;
+declare function repairInferenceOutput(record: InferenceRecord, rubric?: InferenceRubric, maxRounds?: number): RepairResult;
+declare function runVerifyRepairBatch(records: InferenceRecord[], rubric?: InferenceRubric): BatchEvalSummary;
+
 declare const PAGED_ATTENTION_BLOCK_SIZE = 16;
 declare const PAGED_ATTENTION_MAX_HEAD_DIM = 128;
 declare const PAGED_ATTENTION_WORKGROUP_SIZE = 64;
@@ -851,4 +931,4 @@ declare function calculateKernelThroughput(elements: number, durationMs: number,
 };
 declare function cpuReferenceReduction(data: Float32Array): number;
 
-export { AgentWorkflowEngine, AgentWorkflowError, type AgentWorkflowErrorCode, type AgentWorkflowExecutionReport, type AgentWorkflowOptions, type AudioFramingOptions, AudioProcessor, type AudioTensorOutput, type ChatMessage, type ChatOptions, type ChatResult, type ClassificationResult, type ComplianceAuditReport, type ComplianceRule, DealGateError, type DealGateErrorCode, type DealSourceResolver, type DecodeResult, type Detection, type DownloadOptions, EdgeInfer, type EdgeInferOptions, type EmbedFn, type EncodingResult, EventEmitter, type GPUCapabilities, type GenerateOptions, type GenerationEvent, type GenerationResult, type GpuBenchmarkResult, type GpuKernelConfig, ImageProcessor, IndexedDbVectorStore, type LanguageModel, type LeverageScoreReport, LogisticsComplianceError, type LogisticsComplianceErrorCode, LogisticsCompliancePipeline, type LogitPolicy, MatryoshkaIndex, type MatryoshkaOptions, type MelSpectrogramOptions, MemoryVectorStore, MockLanguageModel, ModelCache, type ModelOptions, type ModelState, OnnxCausalLM, type OnnxCausalOptions, PAGED_ATTENTION_BLOCK_SIZE, PAGED_ATTENTION_MAX_HEAD_DIM, PAGED_ATTENTION_WGSL, PAGED_ATTENTION_WORKGROUP_SIZE, PagedAttentionError, type PagedAttentionErrorCode, type PagedAttentionParams, type PagedAttentionResult, type ReconciliationReport, RuntimeManager, type SearchOptions, type SearchResult, SpeculativeDecoder, type SpeculativeGenerationResult, type SpeculativeOptions, type SpeculativeStats, StreamingAudioBuffer, TENSOR_REDUCTION_WGSL, Tokenizer, type TokenizerConfig, type TradeDocument, type TradeDocumentType, type TradeLineItem, type TransactionLineItem, type UnderwritingReport, type UnderwritingRequest, type VRAMProbeOptions, type VRAMProbeResult, type ValidationException, type VectorRecord, type VectorStore, type WorkflowStepConfig, type WorkflowStepResult, calculateKernelThroughput, cpuReferenceReduction, createMatryoshkaEmbedder, dequantizeInt8, embedMatryoshka, evaluateClientDealDeployment, l2Normalize, probability, quantizeInt8, residualDistribution, runAgentWorkflow, runPagedAttention, sample, softmax, truncateAndNormalize, validateTradeDocument };
+export { AgentWorkflowEngine, AgentWorkflowError, type AgentWorkflowErrorCode, type AgentWorkflowExecutionReport, type AgentWorkflowOptions, type AudioFramingOptions, AudioProcessor, type AudioTensorOutput, type BatchEvalSummary, type ChatMessage, type ChatOptions, type ChatResult, type CheckScore, type ClassificationResult, type ComplianceAuditReport, type ComplianceRule, DEFAULT_INFERENCE_RUBRIC, DealGateError, type DealGateErrorCode, type DealSourceResolver, type DecodeResult, type Detection, type DownloadOptions, EdgeInfer, type EdgeInferOptions, type EmbedFn, type EncodingResult, EventEmitter, type GPUCapabilities, type GenerateOptions, type GenerationEvent, type GenerationResult, type GpuBenchmarkResult, type GpuKernelConfig, ImageProcessor, IndexedDbVectorStore, type InferenceKind, type InferenceRecord, type InferenceRubric, type LanguageModel, type LeverageScoreReport, LogisticsComplianceError, type LogisticsComplianceErrorCode, LogisticsCompliancePipeline, type LogitPolicy, MatryoshkaIndex, type MatryoshkaOptions, type MelSpectrogramOptions, MemoryVectorStore, MockLanguageModel, ModelCache, type ModelOptions, type ModelState, OnnxCausalLM, type OnnxCausalOptions, PAGED_ATTENTION_BLOCK_SIZE, PAGED_ATTENTION_MAX_HEAD_DIM, PAGED_ATTENTION_WGSL, PAGED_ATTENTION_WORKGROUP_SIZE, PagedAttentionError, type PagedAttentionErrorCode, type PagedAttentionParams, type PagedAttentionResult, type ReconciliationReport, type RepairLedgerEntry, type RepairResult, type RubricCheckSpec, RuntimeManager, type SearchOptions, type SearchResult, SpeculativeDecoder, type SpeculativeGenerationResult, type SpeculativeOptions, type SpeculativeStats, StreamingAudioBuffer, TENSOR_REDUCTION_WGSL, Tokenizer, type TokenizerConfig, type TradeDocument, type TradeDocumentType, type TradeLineItem, type TransactionLineItem, type UnderwritingReport, type UnderwritingRequest, type VRAMProbeOptions, type VRAMProbeResult, type ValidationException, type VectorRecord, type VectorStore, type VerificationIssue, type VerifyResult, type WorkflowStepConfig, type WorkflowStepResult, calculateKernelThroughput, cpuReferenceReduction, createMatryoshkaEmbedder, dequantizeInt8, embedMatryoshka, evaluateClientDealDeployment, l2Normalize, probability, quantizeInt8, repairInferenceOutput, residualDistribution, runAgentWorkflow, runPagedAttention, runVerifyRepairBatch, sample, softmax, truncateAndNormalize, validateTradeDocument, verifyInferenceOutput };

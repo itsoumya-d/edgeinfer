@@ -1,0 +1,128 @@
+[
+  {
+    "id": "eval-01",
+    "kind": "classify",
+    "model": "sentiment-tiny-int8",
+    "provider": "webgpu",
+    "latencyMs": 8.4,
+    "output": [
+      { "label": "POSITIVE", "score": 0.91 },
+      { "label": "NEGATIVE", "score": 0.09 }
+    ]
+  },
+  {
+    "id": "eval-02",
+    "kind": "detect",
+    "model": "yolov8n-edge",
+    "provider": "wasm",
+    "latencyMs": 19.2,
+    "imageWidth": 640,
+    "imageHeight": 480,
+    "output": [
+      { "label": "person", "score": 0.87, "bbox": [40, 20, 210, 400] },
+      { "label": "laptop", "score": 0.64, "bbox": [240, 220, 410, 360] }
+    ]
+  },
+  {
+    "id": "eval-03",
+    "kind": "classify",
+    "model": "sentiment-tiny-int8",
+    "latencyMs": "14.2",
+    "output": [
+      { "label": "NEGATIVE", "score": 0.3 },
+      { "label": "POSITIVE", "score": 0.9 }
+    ]
+  },
+  {
+    "id": "eval-04",
+    "kind": "detect",
+    "model": "ssd-mobilenet-v2",
+    "provider": " WebGPU ",
+    "latencyMs": "9.5",
+    "output": [
+      { "label": "parcel", "score": "0.84", "bbox": [-0.1, 0.8, 1.25, 0.2] }
+    ]
+  },
+  {
+    "id": "eval-05",
+    "kind": "classify",
+    "model": "intent-classifier-q4",
+    "provider": "wasm",
+    "output": [
+      { "label": " positive\n\t ", "score": 1.04 },
+      { "label": "neutral\r", "score": 0.16 }
+    ]
+  },
+  {
+    "id": "eval-06",
+    "kind": "generate",
+    "model": "  smollm2-360m-q4 ",
+    "provider": "WASM",
+    "output": {
+      "text": "\u0000Summary verification ready.\r\n",
+      "tokenIds": ["12", "45", "88", "2"]
+    }
+  },
+  {
+    "id": "eval-07",
+    "kind": "detect",
+    "model": "object-detector-int8",
+    "output": [
+      { "label": "badge", "score": "0.88", "bbox": [0.9, 0.8, 0.2, 0.1] }
+    ]
+  },
+  {
+    "id": "eval-08",
+    "kind": "classify",
+    "model": " topic-classifier-v1 ",
+    "provider": "wasm",
+    "output": [
+      { "label": "billing", "score": 0.1 },
+      { "label": "support", "score": 0.7 },
+      { "label": "account", "score": 0.2 }
+    ]
+  },
+  {
+    "id": "eval-09",
+    "kind": "detect",
+    "model": "region-det-v1",
+    "imageWidth": 640,
+    "imageHeight": 480,
+    "output": [
+      { "label": "panel", "score": -0.01, "bbox": [-12, 10, 680, 500] }
+    ]
+  },
+  {
+    "id": "eval-10",
+    "kind": "generate",
+    "model": "qwen2-0.5b-onnx",
+    "provider": "  CPU ",
+    "latencyMs": "21.8",
+    "output": {
+      "text": "\tcompletion confirmed\u0000",
+      "tokenIds": ["101", "205", "102"]
+    }
+  },
+  {
+    "id": "eval-11",
+    "kind": "classify",
+    "model": "",
+    "provider": "wasm",
+    "latencyMs": 11.0,
+    "output": [
+      { "label": "   ", "score": -2.5 }
+    ]
+  },
+  {
+    "id": "eval-12",
+    "kind": "detect",
+    "model": "gauge-ocr-det",
+    "provider": "webgpu",
+    "latencyMs": -42,
+    "imageWidth": 100,
+    "imageHeight": 100,
+    "output": [
+      { "label": "gauge", "score": 0.91, "bbox": [50, 10, 50, 80] }
+    ]
+  }
+]

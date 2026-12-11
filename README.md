@@ -482,6 +482,38 @@ console.log(report.approved, report.hitRate, report.deterministicChecksum);
 #### Limits
 - Deterministic range and provenance checks operate over structured numerical metrics; PDF/Excel ingestion and OCR extraction happen upstream via document connectors.
 
+---
+
+### Inference Output Verify-and-Repair Loop
+
+`verifyInferenceOutput` and `repairInferenceOutput` (`src/verify-repair.ts`, exported from `src/index.ts`) score inference records from 0 to 100 against [`rubric.json`](rubric.json), repair only mechanical defects (provider casing/defaults, trailing control characters/whitespace, string numeric coercion, minor `[0, 1]` score clamp drift, distribution normalization/sorting, and reversed/out-of-bounds bbox clamping) for up to 3 ledgered JSONL rounds, and isolate non-mechanical faults (empty model/labels/text, corrupt scores, zero-area bboxes, negative latency) in `humanReport` without guessing.
+
+#### Rubric (`rubric.json`, pass threshold: 80 / 100, max rounds: 3)
+
+| Check ID | Weight | Threshold | Scope |
+|---|---:|---:|---|
+| `valid_envelope` | 20 | 20 | `kind` in `classify\|detect\|generate`, non-empty `model`, normalized `provider` (`webgpu\|wasm\|cpu`) |
+| `normalized_scores` | 25 | 25 | Finite `[0, 1]` descending scores (and `classify` sum near `1`) or non-negative integer `tokenIds` |
+| `clean_labels_and_text` | 20 | 20 | Non-empty labels and generated `text` free of whitespace/control padding |
+| `valid_bbox_geometry` | 20 | 20 | Finite non-degenerate `[x1, y1, x2, y2]` (`x1 < x2`, `y1 < y2`) inside image bounds |
+| `finite_latency_metadata` | 15 | 15 | Finite non-negative `latencyMs` |
+
+#### Before / After Measurement
+
+Measured locally on the fixed 12-case fixture [`scripts/fixtures/inference-eval.json`](scripts/fixtures/inference-eval.json):
+
+```bash
+npm run build
+node scripts/verify-repair.mjs --input scripts/fixtures/inference-eval.json --rubric rubric.json --verify-only
+node scripts/verify-repair.mjs --input scripts/fixtures/inference-eval.json --rubric rubric.json --ledger /tmp/edgeinfer-repair.jsonl
+```
+
+- **Before (`--verify-only`, no repair loop):** `2/12` passing, mean rubric score `43.33`
+- **After (`verify-and-repair`, <= 3 rounds):** `10/12` passing, mean rubric score `91.67` (`8` JSONL ledger rounds written; `2` non-mechanical fault cases isolated in `humanItems` and left untouched)
+- **Single-record before / after example (`eval-04` detect):**
+  - Before (`score: 20/100`): `provider: " WebGPU "`, `latencyMs: "9.5"`, `score: "0.84"`, `bbox: [-0.1, 0.8, 1.25, 0.2]`
+  - After round 1 (`score: 100/100`): `provider: "webgpu"`, `latencyMs: 9.5`, `score: 0.84`, `bbox: [0, 0.2, 1, 0.8]`
+
 ## 📄 License
 
 **[MIT](LICENSE)** — free to use, copy, modify, merge, publish, distribute, sublicense, and sell,
