@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "passThreshold": 80,
+  "maxRounds": 3,
+  "checks": [
+    {
+      "id": "valid_envelope",
+      "weight": 20,
+      "threshold": 20,
+      "description": "Record kind is classify|detect|generate, model is non-empty, and provider is normalized (webgpu|wasm|cpu)."
+    },
+    {
+      "id": "normalized_scores",
+      "weight": 25,
+      "threshold": 25,
+      "description": "Classification/detection scores are finite in [0,1], descending (and classify sums near 1); generate tokenIds are non-negative integers."
+    },
+    {
+      "id": "clean_labels_and_text",
+      "weight": 20,
+      "threshold": 20,
+      "description": "Labels and generated text are non-empty strings free of leading/trailing whitespace or control characters."
+    },
+    {
+      "id": "valid_bbox_geometry",
+      "weight": 20,
+      "threshold": 20,
+      "description": "Detection bboxes [x1,y1,x2,y2] are finite, non-degenerate (x1 < x2, y1 < y2), and within image bounds."
+    },
+    {
+      "id": "finite_latency_metadata",
+      "weight": 15,
+      "threshold": 15,
+      "description": "Inference latencyMs is a finite non-negative number."
+    }
+  ]
+}

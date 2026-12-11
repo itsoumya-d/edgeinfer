@@ -17,6 +17,7 @@ export * from './onnx-lm';
 export * from './agent-workflow';
 export * from './logistics-compliance';
 export * from './deal-underwriting-gate';
+export * from './verify-repair';
 
 // Opt-in paged-attention building blocks (not wired into EdgeInfer.generate).
 export {
