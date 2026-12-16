@@ -35,7 +35,7 @@ Real exported symbols: `EdgeInfer`, `EventEmitter`, `ImageProcessor`, `ModelCach
   truncation.
 - **ONNX Runtime Web causal-LM adapter** (`OnnxCausalLM`) for standard
   `input_ids`/`attention_mask` exports.
-- MIT licensed, no license key, 113 tests.
+- MIT licensed, no license key, 151 tests (`npm test`; all run against mock sessions or synthetic data, no real model).
 
 ## Installation
 
@@ -285,11 +285,15 @@ const embed = createMatryoshkaEmbedder((text) => engine.embed(text));
 const query64 = await embed('refund policy', 64);
 ```
 
-Synthetic benchmark on an Apple Silicon laptop (Node 26, 100,000 chunks at 768
-dimensions): build 1.76 s; coarse scan + re-rank p50 25.1 ms / p95 59.4 ms;
-top-10 hit rate 0.90; Recall@10 rises from 0.725 at `d=64` to 1.000 at `d=768`.
-This is a synthetic workload, not an MTEB evaluation. Reproduce with
-`npm run bench:matryoshka`.
+Synthetic benchmark (100,000 seeded random clustered vectors at 768 dimensions,
+20 queries): top-10 hit rate 0.90; Recall@10 rises from 0.725 at `d=64` to
+1.000 at `d=768`. These recall values are deterministic and reproduce exactly.
+Timings depend on the machine: three runs on a shared 4-vCPU Linux VM (Node 22)
+gave build 0.78-1.05 s and coarse scan + re-rank p50 9.0-13.1 ms / p95
+22.1-26.8 ms; the committed `bench-matryoshka.json` and `RESULTS.md` record an
+earlier run on an Apple Silicon laptop (p50 25.1 ms). This is a synthetic
+workload, not an MTEB evaluation and not a measure of embedding quality.
+Reproduce with `npm run bench:matryoshka`.
 
 ### Speculative decoding
 
@@ -309,10 +313,7 @@ WebGPU measurement. Reproduce with `npm run bench:speculative`.
 
 ## Performance
 
-**Claimed benchmark (from original README): M2 MacBook Air, Chrome 120, WebGPU**
-- MobileBERT: ~4ms | MiniLM: ~8ms | MobileNetV3: ~6ms | YOLOv8 Nano: ~15ms | Phi-3-mini: ~25 tok/s
-
-**These numbers cannot be reproduced in this environment.** WebGPU is not available in Node.js. A meaningful benchmark requires a real browser with WebGPU support and a loaded ONNX model. The claims above are removed from the main README to avoid misleading users. If you have browser benchmark results to contribute, open a PR with your hardware spec, browser version, and methodology.
+**No real-model inference has been benchmarked.** Every latency, tokens/sec or speedup figure in this repo comes from mock sessions or synthetic data (see above and [RESULTS.md](RESULTS.md)). WebGPU is not available in Node.js; a meaningful benchmark requires a real browser with WebGPU support and a loaded ONNX model. Latency numbers from an earlier README were never reproduced and have been removed. If you have browser benchmark results to contribute, open a PR with your hardware spec, browser version, and methodology.
 
 ---
 
@@ -324,14 +325,14 @@ WebGPU measurement. Reproduce with `npm run bench:speculative`.
 - **Model loading requires fetch.** `EdgeInfer.load()` calls `fetch()`. In Node.js, you need Node 18+ (native fetch) or a polyfill. WASM file loading may also require the `wasm-unsafe-eval` Content-Security-Policy directive in the browser.
 - **No text methods without a tokenizer.** `classify()`, `embed()`, `sentiment()` throw a clear `Error` if no tokenizer is configured: `EdgeInfer: No tokenizer configured. Either pass tokenizerUrl/tokenizerConfig...`. This is not a silent hang.
 - **Performance claims deleted.** The original README listed latency numbers (`~4ms`, `~25 tokens/sec`) measured on an M2 MacBook with Chrome WebGPU. These cannot be verified in a CI environment with no GPU. The table has been removed.
-- **Bundle size claim "< 5KB" is incorrect.** `dist/index.mjs` is ~24KB before gzip. `onnxruntime-web` is a real runtime **dependency** (not a peer dependency) and adds ~1.5MB plus the `.wasm` binaries.
+- **Bundle size claim "< 5KB" is incorrect.** `dist/index.mjs` is about 117 KB unminified (about 30 KB gzipped) as of 2.0.0. `onnxruntime-web` is a real runtime **dependency** (not a peer dependency) and adds ~1.5MB plus the `.wasm` binaries.
 - **CDN use needs an import map.** See Installation. `dist/index.mjs` imports the bare specifier `onnxruntime-web`, which browsers cannot resolve unaided.
 - **`onnxruntime-web` must be >= 1.21.0** for the WebGPU execution provider to be registered by the root entry point; `package.json` declares `^1.21.0`.
 - **`estimatedVRAM` is an allocation probe, not total VRAM.** `RuntimeManager.probeVRAM()` binary-searches the largest single storage buffer the device will allocate, bounded by `adapter.limits.maxBufferSize`, and destroys each buffer immediately. The result is a maximum-tensor-size budget. WebGPU exposes no total-VRAM API, and browser baselines are commonly 256 MiB regardless of the physical card. The probe is unit-tested with a mocked adapter; a real WebGPU measurement is not available in this CI environment.
 - **Generation supports cache-aware ONNX exports.** `generate()`, `generateStream()`, `chat()`, and `chatStream()` reuse `present.*` / `past_key_values.*` tensors when the model exposes them. Architectures with a different cache layout need a custom adapter. The loop is unit-tested with a deterministic mock session; no real decoder model is benchmarked in CI.
 - **Paged GPUBuffer-resident KV is not implemented.** ONNX Runtime Web owns the tensors it returns; the JS SDK cannot pin `past_key_values` in a `GPUBuffer` with zero CPU readback. A true paged-attention path needs a custom WebGPU transformer kernel, which is outside this ONNX-runtime wrapper. The current path is cache reuse at the ONNX tensor boundary, not a custom paged kernel. See [the WGSL paged-attention design note](docs/wgsl-paged-attention.md) for the buffer layout and the parity gates a future kernel must pass.
 - **No quantization.** `recommendedQuantization` is a string hint; EdgeInfer never quantizes weights. Models must be pre-quantized.
-- **No GGUF, no audio.** ONNX only. No Whisper/speech pipeline exists.
+- **No GGUF, no speech pipeline.** ONNX only. Audio support is limited to framing and log-mel spectrogram preprocessing (`src/audio-processor.ts`); no Whisper/speech model pipeline exists.
 - **Tokenizer covers WordPiece and merge-table BPE.** Byte-level pre-tokenization (GPT-2 regex and `Ġ` handling) and full SentencePiece normalization pipelines are not reproduced; supply `bpeSpaceMarker` and a compatible vocabulary. Unsupported normalizers fail rather than silently change token IDs. BPE merges are applied; the earlier "BPE not implemented" note was stale.
 - **Downloads have per-transfer deadlines, not whole-load deadlines.** Model/tokenizer headers and bodies default to 120 seconds each and support cancellation. Runtime initialization and inference are not covered. Partial HTTP model responses are rejected; range assembly is not implemented.
 - **No production adopters yet.** APIs may change without notice.
