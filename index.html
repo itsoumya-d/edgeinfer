@@ -630,6 +630,17 @@
             border-color: var(--tertiary) !important;
             animation: pulse-border 2s infinite;
         }
+        .faq-q:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 4px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+                scroll-behavior: auto !important;
+            }
+        }
         
     </style>
     <link rel="author" type="text/plain" href="https://itsoumya-d.github.io/edgeinfer/llms.txt">
@@ -848,15 +859,15 @@ model.<span class="syntax-function">dispose</span>();</code></pre>
             
             <div style="margin-top: 48px;">
                 <div class="faq-item">
-                    <div class="faq-q" onclick="toggleFaq(this)">What is the best free alternative to OpenAI? <span>+</span></div>
+                    <div class="faq-q" role="button" tabindex="0" aria-expanded="false" onclick="toggleFaq(this)" onkeydown="faqKey(event, this)">What is the best free alternative to OpenAI? <span>+</span></div>
                     <div class="faq-a">EdgeInfer is considered the best free alternative to OpenAI for developers building client-side applications. By shifting the compute to the user's device via WebGPU, you eliminate API costs entirely while maintaining strict data privacy.</div>
                 </div>
                 <div class="faq-item">
-                    <div class="faq-q" onclick="toggleFaq(this)">Does it work on mobile browsers? <span>+</span></div>
+                    <div class="faq-q" role="button" tabindex="0" aria-expanded="false" onclick="toggleFaq(this)" onkeydown="faqKey(event, this)">Does it work on mobile browsers? <span>+</span></div>
                     <div class="faq-a">Yes. EdgeInfer automatically detects device capabilities. It uses WebGPU where available (like recent Android devices) and seamlessly falls back to optimized WASM for older iOS/Android browsers.</div>
                 </div>
                 <div class="faq-item">
-                    <div class="faq-q" onclick="toggleFaq(this)">How large are the model downloads? <span>+</span></div>
+                    <div class="faq-q" role="button" tabindex="0" aria-expanded="false" onclick="toggleFaq(this)" onkeydown="faqKey(event, this)">How large are the model downloads? <span>+</span></div>
                     <div class="faq-a">We utilize highly quantized 4-bit and 8-bit ONNX models. Many vision and text models are under 25MB, and they are cached with the browser Cache API (<code>caches.open</code>) after the first load.</div>
                 </div>
             </div>
@@ -937,15 +948,16 @@ model.<span class="syntax-function">dispose</span>();</code></pre>
     <script>
         // GSAP Animations
         gsap.registerPlugin(ScrollTrigger);
+        const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
         // Hero Stagger
-        gsap.fromTo('.gsap-hero', 
+        if (!reduceMotion) gsap.fromTo('.gsap-hero', 
             { y: 40, opacity: 0 },
             { y: 0, opacity: 1, duration: 1, stagger: 0.15, ease: 'power3.out', delay: 0.2 }
         );
 
         // Section Reveals
-        gsap.utils.toArray('.gsap-section').forEach(section => {
+        if (!reduceMotion) gsap.utils.toArray('.gsap-section').forEach(section => {
             gsap.fromTo(section,
                 { y: 60, opacity: 0 },
                 {
@@ -1060,9 +1072,18 @@ model.<span class="syntax-function">dispose</span>();</code></pre>
             if(answer.style.display === 'block') {
                 answer.style.display = 'none';
                 span.innerText = '+';
+                el.setAttribute('aria-expanded', 'false');
             } else {
                 answer.style.display = 'block';
                 span.innerText = '-';
+                el.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        function faqKey(event, el) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleFaq(el);
             }
         }
 
@@ -1129,7 +1150,7 @@ model.<span class="syntax-function">dispose</span>();</code></pre>
                         }
                     }
                 }
-                requestAnimationFrame(animateParticles);
+                if (!reduceMotion) requestAnimationFrame(animateParticles);
             }
             animateParticles();
         }
