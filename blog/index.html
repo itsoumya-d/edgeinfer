@@ -175,7 +175,7 @@
         <p>Tokenization (BPE/WordPiece) is highly sequential. If you process a large prompt on the main thread, the UI freezes. Moving tokenization into a Web Worker and transferring token IDs via SharedArrayBuffer is the standard remedy. <em>Not yet implemented in EdgeInfer</em> &mdash; its <code>Tokenizer</code> currently runs on the calling thread.</p>
 
         <h2>3. Streaming Token DOM Insertion</h2>
-        <p>To achieve a ChatGPT-like streaming experience, the compute shader dispatch loop must yield to the event loop. The usual approach is to tie the read-back to <code>requestAnimationFrame</code>. <em>Not yet implemented in EdgeInfer</em>, which exposes no token-streaming or text-generation API at all.</p>
+        <p>To achieve a ChatGPT-like streaming experience, the compute shader dispatch loop must yield to the event loop. The usual approach is to tie the read-back to <code>requestAnimationFrame</code>. EdgeInfer has an experimental <code>generateStream()</code> async iterator, tested only against mock sessions so far; it does not schedule read-back on <code>requestAnimationFrame</code>.</p>
 
         <h2>4. Cloud API vs EdgeInfer Economics</h2>
         <p>Let's do the math on running an AI coding assistant averaging 10M tokens per user per month.</p>
@@ -204,7 +204,7 @@
                 </tr>
                 <tr>
                     <td><strong>EdgeInfer (INT4 WebGPU)</strong></td>
-                    <td><strong>0ms (Local)</strong></td>
+                    <td><strong>No network hop (compute time not measured)</strong></td>
                     <td><strong>$0.00</strong></td>
                     <td><strong>Air-gapped</strong></td>
                 </tr>
@@ -214,11 +214,11 @@
         <div style="border-left:3px solid #94a3b8;background:rgba(148,163,184,.08);padding:12px 16px;margin:32px 0;border-radius:6px;font-size:14px;line-height:1.6;">
           <strong>Scope note.</strong> Sections 1&ndash;3 above describe the design space for browser LLM
           inference in general, not features EdgeInfer ships. EdgeInfer today is a wrapper around
-          ONNX Runtime Web for classification, embeddings and image models. It does <strong>not</strong>
-          implement text generation, weight quantization, KV caching or token streaming, and therefore
-          cannot run Llama 3 or any other generative model. The cost table below compares hosted
-          generation against a capability EdgeInfer does not yet have. The code recipe that follows is
-          the real, working API.
+          ONNX Runtime Web for classification, embeddings and image models. Its
+          <code>generate()</code>/<code>chat()</code> loop (with KV-cache reuse and streaming) is
+          experimental and has only been tested against mock sessions, not a real generative model,
+          and it does <strong>not</strong> quantize weights. The cost table above is illustrative, not
+          measured. The code recipe that follows is the real API.
         </div>
 
         <h2>Building an AI Agent with EdgeInfer</h2>
@@ -240,8 +240,8 @@ const model = await EdgeInfer.load('/models/sentiment.onnx', {
   tokenizerUrl: '/models/tokenizer.json'
 });
 
-// 3. Run inference. There is no .chat() and no token streaming:
-//    EdgeInfer does classification, embeddings and vision, not generation.
+// 3. Run inference. (generate()/chat() also exist but are experimental
+//    and only tested against mock sessions so far.)
 console.log(await model.sentiment('This runs on-device.'));
 console.log(await model.embed('vector search query'));
 

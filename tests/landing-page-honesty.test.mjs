@@ -52,3 +52,16 @@ test('sentiment demo is labelled as simulated, not live on-device inference', ()
 test('page copy does not deny the text-generation API that the library exports', () => {
   assert.doesNotMatch(html, /no text-generation/i);
 });
+
+test('blog does not deny the generation API or present 0 ms as a latency', () => {
+  const blog = readFileSync(join(here, '..', 'blog', 'index.html'), 'utf8');
+  assert.doesNotMatch(blog, /no token-streaming or text-generation API/);
+  assert.doesNotMatch(blog, /There is no \.chat\(\)/);
+  assert.doesNotMatch(blog, /0ms \(Local\)/);
+});
+
+test('cost comparison and footer are not presented as measurements', () => {
+  assert.match(html, /Illustrative estimate/);
+  assert.doesNotMatch(html, /Zero latency/i);
+  assert.doesNotMatch(html, /WebGPU Engine Live/);
+});
