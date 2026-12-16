@@ -35,7 +35,7 @@ Real exported symbols: `EdgeInfer`, `EventEmitter`, `ImageProcessor`, `ModelCach
   truncation.
 - **ONNX Runtime Web causal-LM adapter** (`OnnxCausalLM`) for standard
   `input_ids`/`attention_mask` exports.
-- MIT licensed, no license key, 151 tests (`npm test`; all run against mock sessions or synthetic data, no real model).
+- MIT licensed, no license key, 159 tests (`npm test`; all run against mock sessions or synthetic data, no real model).
 
 ## Installation
 
