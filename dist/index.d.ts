@@ -870,6 +870,70 @@ declare function verifyInferenceOutput(record: InferenceRecord, rubric?: Inferen
 declare function repairInferenceOutput(record: InferenceRecord, rubric?: InferenceRubric, maxRounds?: number): RepairResult;
 declare function runVerifyRepairBatch(records: InferenceRecord[], rubric?: InferenceRubric): BatchEvalSummary;
 
+type CiRunnerPlanErrorCode = 'EMPTY_INPUT' | 'MALFORMED_INPUT' | 'CYCLE_DETECTED' | 'PROBE_FAILED';
+/** Typed error with remediation context for CI pipeline planning. */
+declare class CiRunnerPlanError extends Error {
+    readonly code: CiRunnerPlanErrorCode;
+    constructor(code: CiRunnerPlanErrorCode, message: string);
+}
+interface CiJobSpec {
+    id: string;
+    dependsOn: string[];
+    estimatedDurationSec: number;
+    cpuCores: number;
+    memoryGiB: number;
+    runnerPool: string;
+    usesGpu?: boolean;
+    needsSecrets?: boolean;
+    cacheKey?: string;
+}
+interface RunnerPoolSpec {
+    name: string;
+    maxReplicas: number;
+    cpuPerRunner: number;
+    memoryGiBPerRunner: number;
+    ephemeral: boolean;
+    hasGpu?: boolean;
+}
+interface CiPipelineSpec {
+    pipelineId: string;
+    isForkPullRequest?: boolean;
+    jobs: CiJobSpec[];
+    runnerPools: RunnerPoolSpec[];
+    policy: {
+        maxJobDurationSec: number;
+        requireEphemeralForSecrets: boolean;
+        disallowSecretForkExposure: boolean;
+    };
+}
+interface RunnerCapacityProbeResult {
+    availableReplicas: number;
+}
+type RunnerCapacityProbe = (poolName: string) => Promise<RunnerCapacityProbeResult>;
+interface CiFinding {
+    code: 'SECRET_FORK_EXPOSURE' | 'NON_EPHEMERAL_SECRET_RUNNER' | 'CAPACITY_MISMATCH' | 'DURATION_LIMIT_EXCEEDED' | 'POOL_OVER_CAPACITY';
+    jobId: string;
+    message: string;
+}
+interface CiWave {
+    index: number;
+    jobIds: string[];
+    durationSec: number;
+}
+interface CiPipelinePlan {
+    pipelineId: string;
+    approved: boolean;
+    waves: CiWave[];
+    serialDurationSec: number;
+    criticalPathSec: number;
+    speedup: number;
+    peakRunnersByPool: Record<string, number>;
+    findings: CiFinding[];
+    deterministicChecksum: string;
+}
+/** Validate CI DAGs, enforce runner security/capacity policies, and plan parallel waves. */
+declare function planCiPipeline(spec: CiPipelineSpec, probeRunner?: RunnerCapacityProbe): Promise<CiPipelinePlan>;
+
 declare const PAGED_ATTENTION_BLOCK_SIZE = 16;
 declare const PAGED_ATTENTION_MAX_HEAD_DIM = 128;
 declare const PAGED_ATTENTION_WORKGROUP_SIZE = 64;
@@ -931,4 +995,4 @@ declare function calculateKernelThroughput(elements: number, durationMs: number,
 };
 declare function cpuReferenceReduction(data: Float32Array): number;
 
-export { AgentWorkflowEngine, AgentWorkflowError, type AgentWorkflowErrorCode, type AgentWorkflowExecutionReport, type AgentWorkflowOptions, type AudioFramingOptions, AudioProcessor, type AudioTensorOutput, type BatchEvalSummary, type ChatMessage, type ChatOptions, type ChatResult, type CheckScore, type ClassificationResult, type ComplianceAuditReport, type ComplianceRule, DEFAULT_INFERENCE_RUBRIC, DealGateError, type DealGateErrorCode, type DealSourceResolver, type DecodeResult, type Detection, type DownloadOptions, EdgeInfer, type EdgeInferOptions, type EmbedFn, type EncodingResult, EventEmitter, type GPUCapabilities, type GenerateOptions, type GenerationEvent, type GenerationResult, type GpuBenchmarkResult, type GpuKernelConfig, ImageProcessor, IndexedDbVectorStore, type InferenceKind, type InferenceRecord, type InferenceRubric, type LanguageModel, type LeverageScoreReport, LogisticsComplianceError, type LogisticsComplianceErrorCode, LogisticsCompliancePipeline, type LogitPolicy, MatryoshkaIndex, type MatryoshkaOptions, type MelSpectrogramOptions, MemoryVectorStore, MockLanguageModel, ModelCache, type ModelOptions, type ModelState, OnnxCausalLM, type OnnxCausalOptions, PAGED_ATTENTION_BLOCK_SIZE, PAGED_ATTENTION_MAX_HEAD_DIM, PAGED_ATTENTION_WGSL, PAGED_ATTENTION_WORKGROUP_SIZE, PagedAttentionError, type PagedAttentionErrorCode, type PagedAttentionParams, type PagedAttentionResult, type ReconciliationReport, type RepairLedgerEntry, type RepairResult, type RubricCheckSpec, RuntimeManager, type SearchOptions, type SearchResult, SpeculativeDecoder, type SpeculativeGenerationResult, type SpeculativeOptions, type SpeculativeStats, StreamingAudioBuffer, TENSOR_REDUCTION_WGSL, Tokenizer, type TokenizerConfig, type TradeDocument, type TradeDocumentType, type TradeLineItem, type TransactionLineItem, type UnderwritingReport, type UnderwritingRequest, type VRAMProbeOptions, type VRAMProbeResult, type ValidationException, type VectorRecord, type VectorStore, type VerificationIssue, type VerifyResult, type WorkflowStepConfig, type WorkflowStepResult, calculateKernelThroughput, cpuReferenceReduction, createMatryoshkaEmbedder, dequantizeInt8, embedMatryoshka, evaluateClientDealDeployment, l2Normalize, probability, quantizeInt8, repairInferenceOutput, residualDistribution, runAgentWorkflow, runPagedAttention, runVerifyRepairBatch, sample, softmax, truncateAndNormalize, validateTradeDocument, verifyInferenceOutput };
+export { AgentWorkflowEngine, AgentWorkflowError, type AgentWorkflowErrorCode, type AgentWorkflowExecutionReport, type AgentWorkflowOptions, type AudioFramingOptions, AudioProcessor, type AudioTensorOutput, type BatchEvalSummary, type ChatMessage, type ChatOptions, type ChatResult, type CheckScore, type CiFinding, type CiJobSpec, type CiPipelinePlan, type CiPipelineSpec, CiRunnerPlanError, type CiRunnerPlanErrorCode, type CiWave, type ClassificationResult, type ComplianceAuditReport, type ComplianceRule, DEFAULT_INFERENCE_RUBRIC, DealGateError, type DealGateErrorCode, type DealSourceResolver, type DecodeResult, type Detection, type DownloadOptions, EdgeInfer, type EdgeInferOptions, type EmbedFn, type EncodingResult, EventEmitter, type GPUCapabilities, type GenerateOptions, type GenerationEvent, type GenerationResult, type GpuBenchmarkResult, type GpuKernelConfig, ImageProcessor, IndexedDbVectorStore, type InferenceKind, type InferenceRecord, type InferenceRubric, type LanguageModel, type LeverageScoreReport, LogisticsComplianceError, type LogisticsComplianceErrorCode, LogisticsCompliancePipeline, type LogitPolicy, MatryoshkaIndex, type MatryoshkaOptions, type MelSpectrogramOptions, MemoryVectorStore, MockLanguageModel, ModelCache, type ModelOptions, type ModelState, OnnxCausalLM, type OnnxCausalOptions, PAGED_ATTENTION_BLOCK_SIZE, PAGED_ATTENTION_MAX_HEAD_DIM, PAGED_ATTENTION_WGSL, PAGED_ATTENTION_WORKGROUP_SIZE, PagedAttentionError, type PagedAttentionErrorCode, type PagedAttentionParams, type PagedAttentionResult, type ReconciliationReport, type RepairLedgerEntry, type RepairResult, type RubricCheckSpec, type RunnerCapacityProbe, type RunnerCapacityProbeResult, type RunnerPoolSpec, RuntimeManager, type SearchOptions, type SearchResult, SpeculativeDecoder, type SpeculativeGenerationResult, type SpeculativeOptions, type SpeculativeStats, StreamingAudioBuffer, TENSOR_REDUCTION_WGSL, Tokenizer, type TokenizerConfig, type TradeDocument, type TradeDocumentType, type TradeLineItem, type TransactionLineItem, type UnderwritingReport, type UnderwritingRequest, type VRAMProbeOptions, type VRAMProbeResult, type ValidationException, type VectorRecord, type VectorStore, type VerificationIssue, type VerifyResult, type WorkflowStepConfig, type WorkflowStepResult, calculateKernelThroughput, cpuReferenceReduction, createMatryoshkaEmbedder, dequantizeInt8, embedMatryoshka, evaluateClientDealDeployment, l2Normalize, planCiPipeline, probability, quantizeInt8, repairInferenceOutput, residualDistribution, runAgentWorkflow, runPagedAttention, runVerifyRepairBatch, sample, softmax, truncateAndNormalize, validateTradeDocument, verifyInferenceOutput };
