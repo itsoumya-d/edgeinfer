@@ -514,6 +514,36 @@ node scripts/verify-repair.mjs --input scripts/fixtures/inference-eval.json --ru
   - Before (`score: 20/100`): `provider: " WebGPU "`, `latencyMs: "9.5"`, `score: "0.84"`, `bbox: [-0.1, 0.8, 1.25, 0.2]`
   - After round 1 (`score: 100/100`): `provider: "webgpu"`, `latencyMs: 9.5`, `score: 0.84`, `bbox: [0, 0.2, 1, 0.8]`
 
+## CI/CD Pipeline and Self-Hosted Runner Planner
+
+`planCiPipeline(spec, probeRunner?)` validates a CI job DAG, checks runner security and resource guardrails (`SECRET_FORK_EXPOSURE`, `NON_EPHEMERAL_SECRET_RUNNER`, `CAPACITY_MISMATCH`, `DURATION_LIMIT_EXCEEDED`, `POOL_OVER_CAPACITY`), computes parallel execution waves and peak runner demand per pool, and returns a deterministic 16-hex-character checksum. Zero runtime dependencies; browser- and Node-safe.
+
+```bash
+npm run build
+node -e '
+import("./dist/index.mjs").then(async ({ planCiPipeline }) => {
+  const plan = await planCiPipeline({
+    pipelineId: "polyglot-ci-v1",
+    policy: { maxJobDurationSec: 300, requireEphemeralForSecrets: true, disallowSecretForkExposure: true },
+    runnerPools: [{ name: "cpu-ephemeral", maxReplicas: 4, cpuPerRunner: 8, memoryGiBPerRunner: 16, ephemeral: true }],
+    jobs: [
+      { id: "lint", dependsOn: [], estimatedDurationSec: 60, cpuCores: 2, memoryGiB: 4, runnerPool: "cpu-ephemeral" },
+      { id: "unit-ts", dependsOn: [], estimatedDurationSec: 120, cpuCores: 4, memoryGiB: 8, runnerPool: "cpu-ephemeral" },
+      { id: "unit-py", dependsOn: [], estimatedDurationSec: 90, cpuCores: 4, memoryGiB: 8, runnerPool: "cpu-ephemeral" },
+      { id: "integration", dependsOn: ["unit-ts", "unit-py"], estimatedDurationSec: 90, cpuCores: 4, memoryGiB: 8, runnerPool: "cpu-ephemeral" },
+      { id: "build", dependsOn: ["lint"], estimatedDurationSec: 90, cpuCores: 4, memoryGiB: 8, runnerPool: "cpu-ephemeral" },
+      { id: "release", dependsOn: ["integration", "build"], estimatedDurationSec: 30, cpuCores: 2, memoryGiB: 4, runnerPool: "cpu-ephemeral", needsSecrets: true }
+    ]
+  });
+  console.log({ serial: plan.serialDurationSec, criticalPath: plan.criticalPathSec, speedup: plan.speedup, waves: plan.waves.length });
+});
+'
+```
+
+- **Before (serial, unvalidated):** `480 s` wall-clock, `0 / 5` policy/capacity defects caught on the faulted test case.
+- **After (`planCiPipeline`):** `240 s` critical-path wall-clock (`2x` speedup across 3 waves, peak 3 runners on `cpu-ephemeral`), `5 / 5` policy/capacity defects caught.
+- **Limits:** In-memory planning only; does not apply Kubernetes manifests, trigger GitHub Actions runs, or account for cache-hit duration estimates yet.
+
 ## 📄 License
 
 **[MIT](LICENSE)** — free to use, copy, modify, merge, publish, distribute, sublicense, and sell,
