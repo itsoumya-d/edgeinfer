@@ -26,6 +26,38 @@ export interface TokenizerConfig {
    * Without it, pieces are looked up exactly as produced by the merge table.
    */
   bpeSpaceMarker?: string;
+  /**
+   * HuggingFace `BertNormalizer.clean_text`: drop control characters and
+   * U+FFFD, and turn every whitespace character into a plain space.
+   */
+  cleanText?: boolean;
+  /** HuggingFace `BertNormalizer.handle_chinese_chars`: put spaces around CJK ideographs. */
+  handleChineseChars?: boolean;
+  /** HuggingFace `BertNormalizer.strip_accents`: decompose (NFD) and drop combining marks. */
+  stripAccents?: boolean;
+}
+
+/** WordPiece gives up on longer words and emits one [UNK] (`max_input_chars_per_word`). */
+const WORDPIECE_MAX_WORD_CHARS = 100;
+
+/** The blocks BERT treats as CJK ideographs. Deliberately excludes kana and Hangul. */
+function isCjkIdeograph(codePoint: number): boolean {
+  return (codePoint >= 0x4e00 && codePoint <= 0x9fff)
+    || (codePoint >= 0x3400 && codePoint <= 0x4dbf)
+    || (codePoint >= 0x20000 && codePoint <= 0x2a6df)
+    || (codePoint >= 0x2a700 && codePoint <= 0x2b73f)
+    || (codePoint >= 0x2b740 && codePoint <= 0x2b81f)
+    || (codePoint >= 0x2b820 && codePoint <= 0x2ceaf)
+    || (codePoint >= 0xf900 && codePoint <= 0xfaff)
+    || (codePoint >= 0x2f800 && codePoint <= 0x2fa1f);
+}
+
+/**
+ * BERT splits on every ASCII symbol, not only on Unicode punctuation, so `+`,
+ * `=`, `$`, `^` and friends (Unicode category S) are separate tokens too.
+ */
+function isBertPunctuation(char: string): boolean {
+  return /[!-/:-@[-`{-~]/.test(char) || /\p{P}/u.test(char);
 }
 
 export interface EncodingResult {
@@ -58,6 +90,9 @@ export class Tokenizer {
   private mergeRanks: Map<string, number>;
   private usesBPE: boolean;
   private bpeSpaceMarker: string;
+  private cleanText: boolean;
+  private handleChineseChars: boolean;
+  private stripAccents: boolean;
 
   constructor(config: TokenizerConfig) {
     this.vocab = new Map(Object.entries(config.vocab));
@@ -88,6 +123,9 @@ export class Tokenizer {
     this.bpeCache = new Map();
     this.usesBPE = this.merges.length > 0;
     this.bpeSpaceMarker = config.bpeSpaceMarker ?? '';
+    this.cleanText = config.cleanText ?? false;
+    this.handleChineseChars = config.handleChineseChars ?? false;
+    this.stripAccents = config.stripAccents ?? false;
 
     this.mergeRanks = new Map();
     this.merges.forEach(([first, second], rank) => {
@@ -113,6 +151,18 @@ export class Tokenizer {
       return response.json();
     }, options);
 
+    return Tokenizer.fromJSON(config);
+  }
+
+  /**
+   * Build a tokenizer from already-parsed JSON: a HuggingFace `tokenizer.json`
+   * or a plain `{ token: id }` vocabulary.
+   */
+  static fromJSON(config: any): Tokenizer {
+    if (!config || typeof config !== 'object') {
+      throw new Error('Tokenizer JSON must be an object');
+    }
+
     // Handle HuggingFace tokenizer.json format
     if (config.model && config.model.vocab) {
       const specialTokens: Record<string, number> = {};
@@ -123,9 +173,7 @@ export class Tokenizer {
       }
       return new Tokenizer({
         vocab: config.model.vocab,
-        lowercase: config.normalizer === undefined
-          ? undefined
-          : Tokenizer.normalizerLowercase(config.normalizer),
+        ...Tokenizer.normalizerConfig(config.normalizer),
         merges: config.model.merges || [],
         specialTokens,
         maxLength: config.truncation?.max_length || 512,
@@ -140,19 +188,29 @@ export class Tokenizer {
     return new Tokenizer({ vocab: config });
   }
 
-  private static normalizerLowercase(normalizer: unknown): boolean {
-    if (normalizer === undefined) return true; // Legacy default for omitted config.
-    if (normalizer === null) return false; // Explicit identity normalizer.
+  private static normalizerConfig(
+    normalizer: unknown
+  ): Pick<TokenizerConfig, 'lowercase' | 'cleanText' | 'handleChineseChars' | 'stripAccents'> {
+    if (normalizer === undefined) return {}; // Legacy defaults for omitted config.
+    if (normalizer === null) return { lowercase: false }; // Explicit identity normalizer.
     if (typeof normalizer !== 'object') throw new Error('Unsupported tokenizer normalizer');
     const value = normalizer as Record<string, unknown>;
-    if (value.type === 'Lowercase') return true;
-    // Other normalization (accent stripping, CJK spacing, Unicode normalization)
-    // is not implemented. Reject it instead of silently changing token IDs.
+    if (value.type === 'Lowercase') return { lowercase: true };
     if (value.type === 'BertNormalizer' && typeof value.lowercase === 'boolean'
-      && value.strip_accents === false && value.clean_text === false && value.handle_chinese_chars === false) {
-      return value.lowercase;
+      && typeof value.clean_text === 'boolean' && typeof value.handle_chinese_chars === 'boolean'
+      && (value.strip_accents === null || value.strip_accents === undefined
+        || typeof value.strip_accents === 'boolean')) {
+      return {
+        lowercase: value.lowercase,
+        cleanText: value.clean_text,
+        handleChineseChars: value.handle_chinese_chars,
+        // HuggingFace: an unset strip_accents follows lowercase. Every uncased
+        // BERT and MiniLM export ships `"strip_accents": null, "lowercase": true`.
+        stripAccents: (value.strip_accents as boolean | null | undefined) ?? value.lowercase,
+      };
     }
-    throw new Error('Unsupported tokenizer normalizer; only identity, Lowercase, or casing-only BertNormalizer is supported');
+    // Reject anything else instead of silently changing token IDs.
+    throw new Error('Unsupported tokenizer normalizer; only identity, Lowercase, or a complete BertNormalizer is supported');
   }
 
   /**
@@ -264,11 +322,32 @@ export class Tokenizer {
     return this.specialTokens.get(token) ?? this.vocab.get(token);
   }
 
+  /** Text clean-up in the order HuggingFace's BertNormalizer applies it. */
+  private normalize(text: string): string {
+    let out = text;
+    if (this.cleanText) {
+      out = out
+        .replace(/[\t\n\r]/g, ' ')
+        .replace(/[\p{Cc}\p{Cf}\p{Co}\uFFFD]/gu, '')
+        .replace(/\s/g, ' ');
+    }
+    if (this.handleChineseChars) {
+      let spaced = '';
+      for (const char of out) {
+        spaced += isCjkIdeograph(char.codePointAt(0)!) ? ` ${char} ` : char;
+      }
+      out = spaced;
+    }
+    if (this.stripAccents) out = out.normalize('NFD').replace(/\p{Mn}/gu, '');
+    if (this.lowercase) out = out.toLowerCase();
+    return out;
+  }
+
   /**
-   * Pre-tokenize text: lowercase, split on whitespace and punctuation boundaries.
+   * Pre-tokenize text: normalize, split on whitespace and punctuation boundaries.
    */
   private preTokenize(text: string): string[] {
-    const normalized = (this.lowercase ? text.toLowerCase() : text).trim();
+    const normalized = this.normalize(text).trim();
     if (!normalized) return [];
     
     // Split on whitespace and keep punctuation as separate tokens
@@ -280,7 +359,7 @@ export class Tokenizer {
       if (/\s/.test(char)) {
         if (current) tokens.push(current);
         current = '';
-      } else if (/[.,!?;:'"()\[\]{}\-\/\\@#$%^&*~`|<>]/.test(char) || /\p{P}/u.test(char)) {
+      } else if (isBertPunctuation(char) && !(this.usesBPE && (char === '+' || char === '='))) {
         if (current) tokens.push(current);
         tokens.push(char);
         current = '';
@@ -304,6 +383,10 @@ export class Tokenizer {
       return [this.vocab.get(word)!];
     }
 
+    // Reference WordPiece is all-or-nothing: if any part of a word cannot be
+    // matched, the whole word becomes a single [UNK].
+    if (Array.from(word).length > WORDPIECE_MAX_WORD_CHARS) return [this.unkTokenId];
+
     // WordPiece: greedily match longest subword from left to right
     const tokens: number[] = [];
     let start = 0;
@@ -326,13 +409,8 @@ export class Tokenizer {
         end--;
       }
 
-      if (!found) {
-        // Character not in vocab, use [UNK]
-        tokens.push(this.unkTokenId);
-        start++;
-      } else {
-        start = end;
-      }
+      if (!found) return [this.unkTokenId];
+      start = end;
     }
 
     return tokens;
