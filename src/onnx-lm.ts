@@ -9,6 +9,7 @@
 
 import * as ort from 'onnxruntime-web';
 import { LanguageModel, ModelState, DecodeResult } from './speculative';
+import { runExclusive } from './run-queue';
 
 export interface OnnxCausalOptions {
   inputIdsName?: string;
@@ -69,7 +70,7 @@ export class OnnxCausalLM implements LanguageModel {
       );
     }
 
-    const outputs = await this.session.run(feeds);
+    const outputs = await runExclusive(() => this.session.run(feeds));
     const tensor = outputs[this.logitsName];
     if (!tensor) {
       throw new Error(`ONNX model did not return "${this.logitsName}"`);

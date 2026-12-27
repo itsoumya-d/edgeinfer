@@ -4,10 +4,11 @@
 import * as ort from 'onnxruntime-web';
 import { ModelCache } from './model-cache';
 import { DownloadOptions, checkDownloadAbort } from './download';
-import { RuntimeManager, GPUCapabilities } from './runtime-manager';
+import { RuntimeManager, GPUCapabilities, ProviderFailure } from './runtime-manager';
 import { ModelOptions, ClassificationResult, Detection } from './types';
 import { Tokenizer, TokenizerConfig, EncodingResult } from './tokenizer';
 import { ImageProcessor } from './image-processor';
+import { runExclusive } from './run-queue';
 
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
@@ -41,8 +42,8 @@ export interface EdgeInferOptions extends ModelOptions, DownloadOptions {
   tokenizerUrl?: string;
   tokenizerConfig?: TokenizerConfig;
   /**
-   * Force int64 `input_ids`/`attention_mask` tensors. By default the engine
-   * inspects ONNX input metadata and falls back to int32.
+   * Force int64 text input tensors. By default the engine reads the type each
+   * input declares in the ONNX metadata, and uses int32 when there is none.
    */
   int64Inputs?: boolean;
 }
@@ -101,6 +102,7 @@ export class EdgeInfer {
   private _outputNames: readonly string[];
   private _modelSize: number;
   private _provider: string = 'wasm';
+  private _providerFailures: readonly ProviderFailure[];
   private _int64Inputs: boolean;
 
   private constructor(
@@ -108,7 +110,8 @@ export class EdgeInfer {
     modelSize: number,
     provider: string,
     int64Inputs: boolean,
-    tokenizer?: Tokenizer
+    tokenizer?: Tokenizer,
+    providerFailures: readonly ProviderFailure[] = []
   ) {
     this.session = session;
     this._inputNames = session.inputNames;
@@ -117,6 +120,7 @@ export class EdgeInfer {
     this._provider = provider;
     this._int64Inputs = int64Inputs;
     this.tokenizer = tokenizer || null;
+    this._providerFailures = providerFailures;
   }
 
   /**
@@ -135,7 +139,7 @@ export class EdgeInfer {
     // `provider` is the provider that actually created the session, which is
     // not necessarily the detected preference — see RuntimeManager.createSession.
     checkDownloadAbort(options?.signal);
-    const { session, provider } = await RuntimeManager.createSession(
+    const { session, provider, failures } = await RuntimeManager.createSession(
       buffer,
       options?.executionProviders
     );
@@ -145,13 +149,17 @@ export class EdgeInfer {
       // Load tokenizer if URL provided
       let tokenizer: Tokenizer | undefined;
       if (options?.tokenizerUrl) {
-        tokenizer = await Tokenizer.fromUrl(options.tokenizerUrl, options);
+        // Same cache as the model: a cached model without its tokenizer would
+        // still need the network on every visit.
+        const json = await new ModelCache(options.cacheName)
+          .getModel(options.tokenizerUrl, options.forceDownload, options);
+        tokenizer = Tokenizer.fromJSON(JSON.parse(new TextDecoder().decode(json)));
       } else if (options?.tokenizerConfig) {
         tokenizer = new Tokenizer(options.tokenizerConfig);
       }
 
       checkDownloadAbort(options?.signal);
-      return new EdgeInfer(session, buffer.byteLength, provider, options?.int64Inputs ?? false, tokenizer);
+      return new EdgeInfer(session, buffer.byteLength, provider, options?.int64Inputs ?? false, tokenizer, failures);
     } catch (error) {
       try { await session.release(); } catch { /* Preserve the original load failure. */ }
       throw error;
@@ -291,7 +299,7 @@ export class EdgeInfer {
 
     const encoding = tokenizer.encode(prompt, { addSpecialTokens: true });
     const promptIds = Array.from(encoding.inputIds);
-    const int64 = this.useInt64Inputs();
+    const int64 = this.isInt64Input('input_ids');
 
     const makeIds = (values: number[]): Int32Array | BigInt64Array =>
       int64
@@ -324,7 +332,7 @@ export class EdgeInfer {
         if (this._inputNames.includes(name)) inputs[name] = tensor;
       }
 
-      const results = await this.session.run(inputs);
+      const results = await runExclusive(() => this.session.run(inputs));
       const logits = this.findLogits(results);
       const next = this.pickNextToken(logits, temperature, topK);
       generated.push(next);
@@ -449,24 +457,33 @@ export class EdgeInfer {
     return outputName.replace(/^present/, 'past_key_values');
   }
 
-  private useInt64Inputs(): boolean {
+  /** Whether the model declares the named input as `tensor(int64)`. */
+  private isInt64Input(name: string): boolean {
     if (this._int64Inputs) return true;
+    // onnxruntime-web 1.21+ exposes an array of { name, type }. A plain record
+    // keyed by input name is accepted too.
     const metadata = (this.session as unknown as {
-      inputMetadata?: Record<string, { type?: string }>;
+      inputMetadata?: ReadonlyArray<{ name?: string; type?: string }> | Record<string, { type?: string }>;
     }).inputMetadata;
-    return metadata?.['input_ids']?.type === 'int64';
+    if (!metadata) return false;
+    const entry = Array.isArray(metadata)
+      ? metadata.find((input) => input.name === name)
+      : (metadata as Record<string, { type?: string }>)[name];
+    return entry?.type === 'int64';
   }
 
-  /** Build input_ids/attention_mask tensors in the dtype the model declares. */
+  /** Build the text input tensors in the dtype the model declares for each. */
   private textInputs(encoding: EncodingResult): Record<string, Int32Array | BigInt64Array> {
-    const int64 = this.useInt64Inputs();
     const inputs: Record<string, Int32Array | BigInt64Array> = {
-      input_ids: int64 ? encoding.inputIdsInt64 : encoding.inputIds,
-      attention_mask: int64 ? encoding.attentionMaskInt64 : encoding.attentionMask,
+      input_ids: this.isInt64Input('input_ids') ? encoding.inputIdsInt64 : encoding.inputIds,
+      attention_mask: this.isInt64Input('attention_mask')
+        ? encoding.attentionMaskInt64
+        : encoding.attentionMask,
     };
 
     if (this._inputNames.includes('token_type_ids')) {
-      inputs['token_type_ids'] = int64
+      // One sentence per call, so every token belongs to segment 0.
+      inputs['token_type_ids'] = this.isInt64Input('token_type_ids')
         ? new BigInt64Array(encoding.inputIds.length)
         : new Int32Array(encoding.inputIds.length);
     }
@@ -573,7 +590,10 @@ export class EdgeInfer {
   get inputNames(): readonly string[] { return this._inputNames; }
   get outputNames(): readonly string[] { return this._outputNames; }
   get modelSize(): number { return this._modelSize; }
+  /** The provider that created the running session, not the one that was hoped for. */
   get executionProvider(): string { return this._provider; }
+  /** Providers that were tried first and failed, with ONNX Runtime's reason. */
+  get providerFailures(): readonly ProviderFailure[] { return this._providerFailures; }
 
   /**
    * Release all resources (ONNX session, GPU memory).
@@ -608,7 +628,7 @@ export class EdgeInfer {
       tensorInputs[key] = new ort.Tensor(type, data, shape as number[]);
     }
 
-    return this.session.run(tensorInputs);
+    return runExclusive(() => this.session.run(tensorInputs));
   }
 
   /** ONNX tensor shape for a 3-channel image tensor in the given layout. */
