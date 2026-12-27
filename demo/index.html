@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search by meaning in this tab: EdgeInfer demo</title>
+  <meta name="description" content="A small language model runs in your browser tab and finds the passage that means the same as your question. The model is downloaded only when you ask for it, and your text is not sent anywhere.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://itsoumya-d.github.io/edgeinfer/demo/">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./demo.css">
+  <script type="importmap">
+  { "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/ort.bundle.min.mjs" } }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#search-form">Skip to the search</a>
+
+  <header class="top">
+    <a href="../">EdgeInfer</a>
+    <nav aria-label="Project">
+      <a href="https://github.com/itsoumya-d/edgeinfer/tree/main/demo">Source of this page</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Ask a question, and a small language model running in this tab finds the note that means the same thing.</h1>
+
+      <div class="loader">
+        <div class="loader-row">
+          <button id="load" type="button" disabled>Load the model (23 MB)</button>
+          <label class="backend">Run on
+            <select id="backend" autocomplete="off">
+              <option value="auto">WebGPU if available, else CPU</option>
+              <option value="wasm">CPU only (WebAssembly)</option>
+            </select>
+          </label>
+          <button id="cancel" type="button" class="quiet" hidden>Cancel</button>
+        </div>
+        <p id="status" role="status">Nothing is loaded yet.</p>
+        <div id="progress-box" hidden>
+          <progress id="progress" max="1" aria-labelledby="status"></progress>
+          <span id="progress-text"></span>
+        </div>
+        <div id="error" class="error" role="alert" hidden>
+          <strong id="error-step"></strong>
+          <code id="error-message"></code>
+          <span id="error-hint"></span>
+        </div>
+        <noscript><p class="error">This demo runs entirely in JavaScript, so it needs JavaScript switched on.</p></noscript>
+      </div>
+
+      <p class="fine">The button fetches the model from huggingface.co and the ONNX Runtime engine (27 MB of WebAssembly before compression) from cdn.jsdelivr.net. Until you press it, this page contacts neither. Your questions and your text stay in the tab.</p>
+    </section>
+
+    <div class="desk">
+      <section class="search" aria-labelledby="search-title">
+        <h2 id="search-title">Search <span id="source">40 built-in notes</span></h2>
+        <form id="search-form" role="search">
+          <label for="query">Your question</label>
+          <div class="query-row">
+            <input id="query" type="search" autocomplete="off" enterkeyhint="search" maxlength="400" disabled>
+            <button id="search" type="submit" disabled>Search</button>
+          </div>
+        </form>
+
+        <div id="examples-box">
+          <p class="fine" id="examples-title">None of these share a word with the note that answers them:</p>
+          <div id="examples" role="group" aria-labelledby="examples-title"></div>
+        </div>
+
+        <p id="summary" role="status"></p>
+        <div id="scale-box" hidden aria-hidden="true">
+          <div id="scale"></div>
+          <div class="scale-ends"><span>−0.2 unrelated</span><span>cosine similarity</span><span>1 same meaning</span></div>
+        </div>
+        <ol id="results" tabindex="-1" aria-label="Results, best match first"></ol>
+        <button id="more" type="button" class="quiet" hidden></button>
+
+        <div class="own">
+          <h3><label for="own-text">Search your own text instead</label></h3>
+          <textarea id="own-text" rows="6" autocomplete="off" spellcheck="false" placeholder="Paste meeting notes, a chapter, a policy. Blank lines separate passages." disabled></textarea>
+          <div class="loader-row">
+            <button id="use-own" type="button" disabled>Use this text</button>
+            <button id="use-built-in" type="button" class="quiet" hidden>Back to the built-in notes</button>
+          </div>
+          <p id="own-status" role="status"></p>
+        </div>
+
+        <details class="notes">
+          <summary>Read all 40 built-in notes</summary>
+          <ul id="all-passages"></ul>
+        </details>
+      </section>
+
+      <aside class="check" aria-labelledby="check-title">
+        <h2 id="check-title">Check it yourself</h2>
+        <p class="fine">Measured on this device during this visit. Open your browser's Network tab and compare.</p>
+        <dl>
+          <div><dt>Running on</dt><dd id="r-backend">–</dd></div>
+          <div><dt>Network requests since loading finished</dt><dd id="r-requests" class="big">–</dd></div>
+          <div><dt>Last question</dt><dd id="r-query">–</dd></div>
+          <div><dt>Median time to embed a question</dt><dd id="r-median">–</dd></div>
+          <div><dt>Embedding the text</dt><dd id="r-index">–</dd></div>
+          <div><dt>Model file</dt><dd id="r-model">–</dd></div>
+          <div><dt>Engine files</dt><dd id="r-engine">–</dd></div>
+          <div><dt>Load, start to ready</dt><dd id="r-load">–</dd></div>
+          <div><dt>Example questions</dt><dd id="r-examples">–</dd></div>
+          <div><dt>Offline</dt><dd id="r-offline">–</dd></div>
+        </dl>
+        <ul id="request-log" hidden></ul>
+        <p id="backend-note" class="fine"></p>
+        <button id="forget" type="button" class="quiet" hidden>Delete the saved model and page files</button>
+
+        <h3>Self-test</h3>
+        <p class="fine">Similarity of three sentences, next to the figures the Sentence Transformers documentation prints for the full-precision model. This page runs the 8-bit version, so small differences are expected; more than 0.08 is a fail.</p>
+        <div class="table-box" role="region" aria-label="Self-test figures" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Pair</th><th scope="col">Published</th><th scope="col">Here</th><th scope="col">Difference</th></tr></thead>
+            <tbody id="selftest">
+              <tr><th scope="row">The weather is lovely today. / It's so sunny outside!</th><td>0.6660</td><td>–</td><td>–</td></tr>
+              <tr><th scope="row">The weather is lovely today. / He drove to the stadium.</th><td>0.1046</td><td>–</td><td>–</td></tr>
+              <tr><th scope="row">It's so sunny outside! / He drove to the stadium.</th><td>0.1411</td><td>–</td><td>–</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p id="verdict" class="verdict">Not run yet.</p>
+      </aside>
+    </div>
+
+    <section class="how" aria-labelledby="how-title">
+      <h2 id="how-title">What the page does</h2>
+      <p>The model turns a text into 384 numbers. Texts that mean similar things get similar numbers, so ranking is a comparison between your question's numbers and each passage's. These are the library calls behind it:</p>
+<pre tabindex="0"><code>import { EdgeInfer, MatryoshkaIndex } from 'edgeinfer';
+
+const model = await EdgeInfer.load(modelUrl, { tokenizerUrl });
+const index = new MatryoshkaIndex({ dimensions: 384 });
+await index.build([{ id: 'a', text, embedding: await model.embed(text) } /* … */]);
+
+const question = await model.embed("I can't log in anymore");
+index.exactSearchAtDimension(question, 384, 5); // [{ index, score }, …]
+model.executionProvider;                        // 'webgpu' or 'wasm'</code></pre>
+
+      <h3>Limits</h3>
+      <ul>
+        <li>The model, <a href="https://huggingface.co/Xenova/all-MiniLM-L6-v2">all-MiniLM-L6-v2</a>, was trained on English. It reads the first 128 word pieces of a passage, so pasted text is cut into passages of at most 60 words.</li>
+        <li>It finds passages with a similar meaning. It does not write answers, and it can be wrong; the scores are there so you can judge.</li>
+        <li>Everything runs on one thread of this page, one text at a time. That suits tens or hundreds of passages, not millions.</li>
+        <li>EdgeInfer also has a two-stage index for models trained to work with shortened vectors. This model is not one of them, so the page compares all 384 numbers with every passage.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>EdgeInfer is MIT licensed. The model is published by the Sentence Transformers project under Apache 2.0 and converted to ONNX by Xenova. ONNX Runtime Web is by Microsoft, MIT. This page has no analytics and sets no cookies.</p>
+  </footer>
+
+  <script>
+    // Shown even if the module below never starts.
+    function fail(step, message) {
+      document.getElementById('error-step').textContent = step;
+      document.getElementById('error-message').textContent = message;
+      document.getElementById('error').hidden = false;
+    }
+    if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+      fail('This browser is too old for the demo', 'It does not support import maps. Safari 16.4, Firefox 108 and current versions of Chrome and Edge do.');
+    }
+    window.addEventListener('error', function (event) {
+      if (event.target && event.target.tagName === 'SCRIPT') fail('A page file did not load', event.target.src || 'app.mjs or a file it imports');
+      else if (event.message && event.message !== 'Script error.') fail('Unexpected error on this page', event.message);
+    }, true);
+    window.addEventListener('unhandledrejection', function (event) {
+      fail('Unexpected error on this page', String((event.reason && event.reason.message) || event.reason));
+    });
+  </script>
+  <script type="module">
+    import { startDemo } from './app.mjs';
+    startDemo();
+  </script>
+</body>
+</html>
