@@ -460,8 +460,8 @@ export class EdgeInfer {
   /** Whether the model declares the named input as `tensor(int64)`. */
   private isInt64Input(name: string): boolean {
     if (this._int64Inputs) return true;
-    // onnxruntime-web 1.21+ exposes an array of { name, type }. A plain record
-    // keyed by input name is accepted too.
+    // onnxruntime-web exposes an array of { name, type }. A plain record keyed
+    // by input name is accepted too.
     const metadata = (this.session as unknown as {
       inputMetadata?: ReadonlyArray<{ name?: string; type?: string }> | Record<string, { type?: string }>;
     }).inputMetadata;
