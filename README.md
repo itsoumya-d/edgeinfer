@@ -12,9 +12,30 @@
   [![Status](https://img.shields.io/badge/status-pre--release-orange.svg)]()
 </div>
 
+**[Open the live demo](https://itsoumya-d.github.io/edgeinfer/demo/)**: semantic search that runs all-MiniLM-L6-v2 (23 MB) in your browser tab, with its measured timings, request count and a self-test on the page.
+
+```bash
+npm install github:itsoumya-d/edgeinfer
+```
+
+```js
+import { EdgeInfer, MatryoshkaIndex } from 'edgeinfer';
+
+const files = 'https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main';
+const model = await EdgeInfer.load(`${files}/onnx/model_quantized.onnx`, { tokenizerUrl: `${files}/tokenizer.json` });
+
+const texts = ['Reset a forgotten password', 'Track a missing delivery', 'Cancel a membership'];
+const records = await Promise.all(texts.map(async (text, i) => ({ id: `${i}`, text, embedding: await model.embed(text) })));
+const index = new MatryoshkaIndex({ dimensions: 384 });
+await index.build(records);
+console.log(index.search(await model.embed("I can't log in anymore"), { topK: 1 }), model.executionProvider);
+```
+
+`npm install edgeinfer` installs 2.0.0 from October 2026. That release cannot load this model: it rejects BERT's `tokenizer.json` and sends `int32` where the model wants `int64`. Both are fixed on `main` and will be in the next release.
+
 ---
 
-> **Pre-release software. Not published to npm. No production adopters yet. See [Known Limitations](#known-limitations).**
+> **Pre-release software. No production adopters yet. See [Known Limitations](#known-limitations).**
 
 ---
 
@@ -22,7 +43,7 @@
 
 EdgeInfer is a TypeScript library that runs ONNX models in the browser using ONNX Runtime Web, with automatic fallback from WebGPU to WebAssembly SIMD to plain WASM. It includes a Tokenizer, ImageProcessor, and ModelCache for common ML preprocessing tasks.
 
-Real exported symbols: `EdgeInfer`, `EventEmitter`, `ImageProcessor`, `ModelCache`, `RuntimeManager`, `Tokenizer`. Nothing is published under a separate npm package.
+Real exported symbols: `EdgeInfer`, `EventEmitter`, `ImageProcessor`, `ModelCache`, `RuntimeManager`, `Tokenizer`, plus the retrieval, decoding and helper modules described below.
 
 ---
 
@@ -35,11 +56,11 @@ Real exported symbols: `EdgeInfer`, `EventEmitter`, `ImageProcessor`, `ModelCach
   truncation.
 - **ONNX Runtime Web causal-LM adapter** (`OnnxCausalLM`) for standard
   `input_ids`/`attention_mask` exports.
-- MIT licensed, no license key, 159 tests (`npm test`; all run against mock sessions or synthetic data, no real model).
+- MIT licensed, no license key, 238 tests (`npm test`; they use mock sessions, synthetic weights or synthetic data; the real model runs only in the [demo](https://itsoumya-d.github.io/edgeinfer/demo/)).
 
 ## Installation
 
-EdgeInfer is **not yet installable from npm**. The `edgeinfer` name currently resolves to a `0.0.0-stage` placeholder owned by this account. A 2.0.0 publish was submitted on 2026-10-31 and is awaiting npm staged-release review. Install from source in the meantime:
+`edgeinfer` 2.0.0 is on npm (published 2026-10-31) but lacks the fixes listed at the top of this page. Until the next release, use one of these:
 
 > **EdgeInfer requires `onnxruntime-web` at runtime.** It is a real dependency, not
 > bundled: `dist/index.mjs` contains `import * as ort from "onnxruntime-web"`. Because
@@ -55,7 +76,7 @@ EdgeInfer is **not yet installable from npm**. The `edgeinfer` name currently re
 <script type="importmap">
 {
   "imports": {
-    "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.bundle.min.mjs"
+    "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/ort.bundle.min.mjs"
   }
 }
 </script>
@@ -73,6 +94,8 @@ npm install
 npm run build
 ```
 Then import from `./dist/index.mjs` or `./dist/index.js`.
+
+**Option 3 — npm, from this repository (`dist/` is committed):** `npm install github:itsoumya-d/edgeinfer`
 
 ### Tests and coverage
 
@@ -100,7 +123,7 @@ git tag v2.0.0
 git push origin v2.0.0
 ```
 
-`.github/workflows/release.yml` verifies that the tag matches `package.json`, runs typecheck, tests, build and `npm pack --dry-run`, publishes with npm provenance, and creates a GitHub release. The package remains **pre-release and unpublished** until that workflow is run with a valid token; no npm publication has been performed yet.
+`.github/workflows/release.yml` verifies that the tag matches `package.json`, runs typecheck, tests, build and `npm pack --dry-run`, publishes with npm provenance, and creates a GitHub release. 2.0.0 is the latest published version; `package.json` needs a new version number before the next tag.
 
 ## Quick Start
 
@@ -313,13 +336,13 @@ WebGPU measurement. Reproduce with `npm run bench:speculative`.
 
 ## Performance
 
-**No real-model inference has been benchmarked.** Every latency, tokens/sec or speedup figure in this repo comes from mock sessions or synthetic data (see above and [RESULTS.md](RESULTS.md)). WebGPU is not available in Node.js; a meaningful benchmark requires a real browser with WebGPU support and a loaded ONNX model. Latency numbers from an earlier README were never reproduced and have been removed. If you have browser benchmark results to contribute, open a PR with your hardware spec, browser version, and methodology.
+**No real-model inference has been benchmarked in this repo.** The [demo](https://itsoumya-d.github.io/edgeinfer/demo/) measures a real model on your own device. Every latency, tokens/sec or speedup figure in this repo comes from mock sessions or synthetic data (see above and [RESULTS.md](RESULTS.md)). WebGPU is not available in Node.js; a meaningful benchmark requires a real browser with WebGPU support and a loaded ONNX model. Latency numbers from an earlier README were never reproduced and have been removed. If you have browser benchmark results to contribute, open a PR with your hardware spec, browser version, and methodology.
 
 ---
 
 ## Known Limitations
 
-- **Pre-release, no npm package.** Use jsDelivr or clone from source.
+- **Pre-release.** npm has 2.0.0, which cannot load standard BERT or MiniLM exports. Install from this repository until the next release.
 - **WebGPU requires a real browser.** `RuntimeManager.detectCapabilities()` returns `{ provider: 'wasm', hasWebGPU: false }` in Node.js — not an error, just WASM fallback.
 - **No WebGPU = WASM execution.** On browsers without WebGPU (Firefox without flag, older Chromium), all inference runs on WASM. This is slower but still functional.
 - **Model loading requires fetch.** `EdgeInfer.load()` calls `fetch()`. In Node.js, you need Node 18+ (native fetch) or a polyfill. WASM file loading may also require the `wasm-unsafe-eval` Content-Security-Policy directive in the browser.
@@ -328,12 +351,14 @@ WebGPU measurement. Reproduce with `npm run bench:speculative`.
 - **Bundle size claim "< 5KB" is incorrect.** `dist/index.mjs` is about 117 KB unminified (about 30 KB gzipped) as of 2.0.0. `onnxruntime-web` is a real runtime **dependency** (not a peer dependency) and adds ~1.5MB plus the `.wasm` binaries.
 - **CDN use needs an import map.** See Installation. `dist/index.mjs` imports the bare specifier `onnxruntime-web`, which browsers cannot resolve unaided.
 - **`onnxruntime-web` must be >= 1.21.0** for the WebGPU execution provider to be registered by the root entry point; `package.json` declares `^1.21.0`.
-- **`estimatedVRAM` is an allocation probe, not total VRAM.** `RuntimeManager.probeVRAM()` binary-searches the largest single storage buffer the device will allocate, bounded by `adapter.limits.maxBufferSize`, and destroys each buffer immediately. The result is a maximum-tensor-size budget. WebGPU exposes no total-VRAM API, and browser baselines are commonly 256 MiB regardless of the physical card. The probe is unit-tested with a mocked adapter; a real WebGPU measurement is not available in this CI environment.
+- **`estimatedVRAM` is an allocation probe, not total VRAM.** `RuntimeManager.probeVRAM()` binary-searches the largest single storage buffer the device will allocate, bounded by `adapter.limits.maxBufferSize`, and destroys each buffer immediately. The result is a maximum-tensor-size budget. WebGPU exposes no total-VRAM API, and browser baselines are commonly 256 MiB regardless of the physical card. Failures are read from WebGPU error scopes, because `createBuffer()` does not throw in a browser. The probe is unit-tested with mocked adapters; a real WebGPU measurement is not available in this CI environment. Software (fallback) adapters are not counted as WebGPU.
 - **Generation supports cache-aware ONNX exports.** `generate()`, `generateStream()`, `chat()`, and `chatStream()` reuse `present.*` / `past_key_values.*` tensors when the model exposes them. Architectures with a different cache layout need a custom adapter. The loop is unit-tested with a deterministic mock session; no real decoder model is benchmarked in CI.
 - **Paged GPUBuffer-resident KV is not implemented.** ONNX Runtime Web owns the tensors it returns; the JS SDK cannot pin `past_key_values` in a `GPUBuffer` with zero CPU readback. A true paged-attention path needs a custom WebGPU transformer kernel, which is outside this ONNX-runtime wrapper. The current path is cache reuse at the ONNX tensor boundary, not a custom paged kernel. See [the WGSL paged-attention design note](docs/wgsl-paged-attention.md) for the buffer layout and the parity gates a future kernel must pass.
+- **8-bit models gain little from WebGPU.** ONNX Runtime Web 1.27 has no WebGPU kernel for `MatMulInteger`, so a dynamically quantized model runs its matrix multiplications on the CPU even when `executionProvider` is `webgpu`. Pass `executionProviders: ['wasm']` and compare.
+- **One run at a time.** ONNX Runtime Web cannot overlap runs on WebGPU, so EdgeInfer queues them. `Promise.all` over `embed()` is safe but not faster.
 - **No quantization.** `recommendedQuantization` is a string hint; EdgeInfer never quantizes weights. Models must be pre-quantized.
 - **No GGUF, no speech pipeline.** ONNX only. Audio support is limited to framing and log-mel spectrogram preprocessing (`src/audio-processor.ts`); no Whisper/speech model pipeline exists.
-- **Tokenizer covers WordPiece and merge-table BPE.** Byte-level pre-tokenization (GPT-2 regex and `Ġ` handling) and full SentencePiece normalization pipelines are not reproduced; supply `bpeSpaceMarker` and a compatible vocabulary. Unsupported normalizers fail rather than silently change token IDs. BPE merges are applied; the earlier "BPE not implemented" note was stale.
+- **Tokenizer covers WordPiece and merge-table BPE.** WordPiece follows the full `BertNormalizer` (control characters, CJK spacing, accents, case). Byte-level pre-tokenization (GPT-2 regex and `Ġ` handling) and full SentencePiece normalization pipelines are not reproduced; supply `bpeSpaceMarker` and a compatible vocabulary. Unsupported normalizers fail rather than silently change token IDs. BPE merges are applied; the earlier "BPE not implemented" note was stale.
 - **Downloads have per-transfer deadlines, not whole-load deadlines.** Model/tokenizer headers and bodies default to 120 seconds each and support cancellation. Runtime initialization and inference are not covered. Partial HTTP model responses are rejected; range assembly is not implemented.
 - **No production adopters yet.** APIs may change without notice.
 
@@ -345,7 +370,7 @@ WebGPU measurement. Reproduce with `npm run bench:speculative`.
 |---|---|---|---|
 | Core Engine | ONNX Runtime Web | Custom / WebGL | ONNX Runtime Web |
 | WebGPU Support | First-class | Experimental | First-class |
-| npm availability | Not published | Published | Published |
+| npm availability | 2.0.0, see [Known Limitations](#known-limitations) | Published | Published |
 | Production-ready | Pre-release | Yes | Yes |
 
 ---
@@ -565,11 +590,17 @@ session creation releases the session. Browser Cache API operations cannot be
 physically cancelled, but callers still receive cancellation and no partial
 network body is committed; an already-started complete cache write may finish.
 
+The tokenizer goes through the same Cache API store as the model, so a second
+visit downloads neither. If the browser refuses the cache (private window, full
+disk) the load still succeeds. `onProgress` reports
+`{ url, loaded, total, fromCache, done }` for each file, and
+`model.providerFailures` lists providers that were tried and why they failed.
+
 WordPiece tokenization remains lowercase by default. Set `lowercase: false` in
 `TokenizerConfig` to preserve case. Loaded HuggingFace JSON supports an explicit
-null normalizer (identity), `Lowercase`, or a `BertNormalizer` with explicit
-`lowercase` and all of `strip_accents`, `clean_text`, `handle_chinese_chars` false.
+null normalizer (identity), `Lowercase`, or a complete `BertNormalizer`
+(`clean_text`, `handle_chinese_chars`, `strip_accents`, `lowercase`), which is what
+BERT and MiniLM models ship. `Tokenizer.fromJSON` takes an already-parsed file.
 Other normalizers are rejected, not silently approximated. Omitted normalizers
-retain the legacy lowercase default. Merge-table BPE is implemented; accent
-stripping, Unicode normalization, and full HuggingFace tokenizer compatibility are
-not.
+retain the legacy lowercase default. Merge-table BPE is implemented; full
+HuggingFace tokenizer compatibility is not.

@@ -4,13 +4,14 @@
 > models inside the browser on WebGPU, WebNN or WebAssembly, so inference costs
 > nothing per call and user data never leaves the device.
 
-Pre-release. Not published to npm. No production adopters as of 2026.
+Pre-release. No production adopters as of 2026. npm has 2.0.0, which cannot load standard BERT or MiniLM exports; install from GitHub until the next release.
+Live demo (all-MiniLM-L6-v2 in the browser): https://itsoumya-d.github.io/edgeinfer/demo/
 
 ## What EdgeInfer actually is
 
 EdgeInfer does **not** implement an inference engine. It delegates all graph
 execution to `onnxruntime-web` (declared in `package.json` as a runtime
-dependency, `^1.17.0`). EdgeInfer contributes: execution-provider detection, a
+dependency, `^1.21.0`). EdgeInfer contributes: execution-provider detection, a
 Cache API model cache, a WordPiece tokenizer, an RGBA→CHW image preprocessor,
 and convenience wrappers (softmax, mean pooling, L2 normalisation).
 
@@ -68,7 +69,7 @@ URL, or (b) bundle EdgeInfer with your app so the bundler resolves it.
 ```html
 <script type="importmap">
 { "imports": {
-    "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.bundle.min.mjs"
+    "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/ort.bundle.min.mjs"
 } }
 </script>
 <script type="module">
