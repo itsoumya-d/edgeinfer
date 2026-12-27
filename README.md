@@ -15,7 +15,7 @@
 **[Open the live demo](https://itsoumya-d.github.io/edgeinfer/demo/)**: semantic search that runs all-MiniLM-L6-v2 (23 MB) in your browser tab, with its measured timings, request count and a self-test on the page.
 
 ```bash
-npm install github:itsoumya-d/edgeinfer
+npm install edgeinfer
 ```
 
 ```js
@@ -31,7 +31,7 @@ await index.build(records);
 console.log(index.search(await model.embed("I can't log in anymore"), { topK: 1 }), model.executionProvider);
 ```
 
-`npm install edgeinfer` installs 2.0.0 from October 2026. That release cannot load this model: it rejects BERT's `tokenizer.json` and sends `int32` where the model wants `int64`. Both are fixed on `main` and will be in the next release.
+This needs 2.0.1 or later. 2.0.0 rejects BERT's `tokenizer.json` and sends `int32` where the model wants `int64`, so it cannot load this model.
 
 ---
 
@@ -60,7 +60,7 @@ Real exported symbols: `EdgeInfer`, `EventEmitter`, `ImageProcessor`, `ModelCach
 
 ## Installation
 
-`edgeinfer` 2.0.0 is on npm (published 2026-10-31) but lacks the fixes listed at the top of this page. Until the next release, use one of these:
+`npm install edgeinfer` is all a bundler needs. For a page without a build step, or to run from source:
 
 > **EdgeInfer requires `onnxruntime-web` at runtime.** It is a real dependency, not
 > bundled: `dist/index.mjs` contains `import * as ort from "onnxruntime-web"`. Because
@@ -119,11 +119,11 @@ module.
 The package metadata is npm-ready (`exports`, `publishConfig.provenance`, `pack:check`). Publishing is tag-driven and requires the repository secret `NPM_TOKEN` with publish rights:
 
 ```bash
-git tag v2.0.0
-git push origin v2.0.0
+git tag v2.0.1
+git push origin v2.0.1
 ```
 
-`.github/workflows/release.yml` verifies that the tag matches `package.json`, runs typecheck, tests, build and `npm pack --dry-run`, publishes with npm provenance, and creates a GitHub release. 2.0.0 is the latest published version; `package.json` needs a new version number before the next tag.
+`.github/workflows/release.yml` verifies that the tag matches `package.json`, runs typecheck, tests, build and `npm pack --dry-run`, publishes with npm provenance, and creates a GitHub release.
 
 ## Quick Start
 
@@ -342,7 +342,7 @@ WebGPU measurement. Reproduce with `npm run bench:speculative`.
 
 ## Known Limitations
 
-- **Pre-release.** npm has 2.0.0, which cannot load standard BERT or MiniLM exports. Install from this repository until the next release.
+- **Pre-release.** 2.0.0 cannot load standard BERT or MiniLM exports; use 2.0.1 or later.
 - **WebGPU requires a real browser.** `RuntimeManager.detectCapabilities()` returns `{ provider: 'wasm', hasWebGPU: false }` in Node.js — not an error, just WASM fallback.
 - **No WebGPU = WASM execution.** On browsers without WebGPU (Firefox without flag, older Chromium), all inference runs on WASM. This is slower but still functional.
 - **Model loading requires fetch.** `EdgeInfer.load()` calls `fetch()`. In Node.js, you need Node 18+ (native fetch) or a polyfill. WASM file loading may also require the `wasm-unsafe-eval` Content-Security-Policy directive in the browser.
@@ -370,7 +370,7 @@ WebGPU measurement. Reproduce with `npm run bench:speculative`.
 |---|---|---|---|
 | Core Engine | ONNX Runtime Web | Custom / WebGL | ONNX Runtime Web |
 | WebGPU Support | First-class | Experimental | First-class |
-| npm availability | 2.0.0, see [Known Limitations](#known-limitations) | Published | Published |
+| npm availability | Published (use 2.0.1 or later) | Published | Published |
 | Production-ready | Pre-release | Yes | Yes |
 
 ---
