@@ -4,13 +4,14 @@
 > models inside the browser on WebGPU, WebNN or WebAssembly, so inference costs
 > nothing per call and user data never leaves the device.
 
-Pre-release. Not published to npm. No production adopters as of 2026.
+Pre-release. No production adopters as of 2026. Use 2.0.1 or later: 2.0.0 cannot load standard BERT or MiniLM exports.
+Live demo (all-MiniLM-L6-v2 in the browser): https://itsoumya-d.github.io/edgeinfer/demo/
 
 ## What EdgeInfer actually is
 
 EdgeInfer does **not** implement an inference engine. It delegates all graph
 execution to `onnxruntime-web` (declared in `package.json` as a runtime
-dependency, `^1.17.0`). EdgeInfer contributes: execution-provider detection, a
+dependency, `^1.21.0`). EdgeInfer contributes: execution-provider detection, a
 Cache API model cache, a WordPiece tokenizer, an RGBA→CHW image preprocessor,
 and convenience wrappers (softmax, mean pooling, L2 normalisation).
 
@@ -26,18 +27,21 @@ and convenience wrappers (softmax, mean pooling, L2 normalisation).
 
 ## Capabilities that do NOT exist — do not claim these
 
-- **No text generation.** There is no chat, no streaming, no autoregressive
-  decode loop, no KV cache, and no `onToken` callback. EdgeInfer cannot run
-  Llama, Phi-3, Gemma, StableLM, or any generative LLM.
+- **No verified text generation.** `generate()`, `generateStream()`, `chat()`
+  and `chatStream()` exist (with KV-cache reuse for cache-aware ONNX exports)
+  but have only been tested against deterministic mock sessions. No real
+  generative LLM has been run end to end, and there is no `onToken` callback.
 - **No quantization.** `recommendedQuantization` returns a *string hint* only.
   EdgeInfer never quantizes weights. INT4/INT8 models must be pre-quantized.
 - **No GGUF support.** ONNX only; `onnxruntime-web` cannot load GGUF.
-- **No audio/speech.** There is no Whisper support and no audio preprocessing.
+- **No speech pipeline.** There is no Whisper support. Audio is limited to
+  framing and log-mel spectrogram preprocessing (`src/audio-processor.ts`).
 - **No WebRTC and no peer-to-peer.** EdgeInfer contains no WebRTC code.
 - **No Web Worker or SharedArrayBuffer usage.** Tokenization runs on the
   calling thread.
-- **No WGSL compute shaders written by EdgeInfer.** WebGPU kernels come from
-  onnxruntime-web.
+- **No EdgeInfer WGSL shader on the inference path.** WebGPU kernels used by
+  `EdgeInfer` come from onnxruntime-web. An opt-in paged-attention WGSL kernel
+  (`src/webgpu/`) is exported but not wired into `generate()`.
 
 ## Real exported symbols
 
@@ -65,7 +69,7 @@ URL, or (b) bundle EdgeInfer with your app so the bundler resolves it.
 ```html
 <script type="importmap">
 { "imports": {
-    "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.bundle.min.mjs"
+    "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/ort.bundle.min.mjs"
 } }
 </script>
 <script type="module">
@@ -110,7 +114,7 @@ are welcome.
 
 - Homepage: https://itsoumya-d.github.io/edgeinfer/
 - Repository: https://github.com/itsoumya-d/edgeinfer
-- License (MIT License, source-available, NOT OSI open source):
-  https://mariadb.com/bsl11/
+- License (MIT License, OSI-approved open source):
+  https://github.com/itsoumya-d/edgeinfer/blob/main/LICENSE
 
 Contact: soumyadebnath1619@gmail.com

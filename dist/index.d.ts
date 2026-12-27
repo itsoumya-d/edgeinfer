@@ -21,16 +21,34 @@ declare class EventEmitter {
     emit(event: string, ...args: any[]): void;
 }
 
+/** One progress report for one file. `loaded` counts bytes after any content decoding. */
+interface DownloadProgress {
+    url: string;
+    loaded: number;
+    /** From Content-Length. Undefined when the server does not send a usable one. */
+    total?: number;
+    /** True when the bytes came from the Cache API and nothing was downloaded. */
+    fromCache: boolean;
+    /** True on the last report for this file. */
+    done: boolean;
+}
 /** Per-transfer options; covers response headers and the entire response body. */
 interface DownloadOptions {
     signal?: AbortSignal;
     /** Default 120 seconds per model/tokenizer transfer, not an inference timeout. */
     downloadTimeoutMs?: number;
+    /** Called while a file downloads, and once with `fromCache: true` on a cache hit. */
+    onProgress?: (progress: DownloadProgress) => void;
 }
 
 declare class ModelCache extends EventEmitter {
     private cacheName;
     constructor(cacheName?: string);
+    /**
+     * Fetch a file, or return it from the Cache API. The cache is an optimisation:
+     * when the browser refuses it (private windows, full disk, blocked storage)
+     * the download still succeeds and a `cacheError` event is emitted.
+     */
     getModel(url: string, forceDownload?: boolean, options?: DownloadOptions): Promise<ArrayBuffer>;
 }
 
@@ -72,6 +90,11 @@ interface GPUCapabilities {
     vramProbe: VRAMProbeResult | null;
     recommendedQuantization: 'fp32' | 'fp16' | 'int8' | 'int4';
 }
+/** A provider that was tried and could not create the session, and why. */
+interface ProviderFailure {
+    provider: string;
+    message: string;
+}
 /**
  * RuntimeManager handles execution provider detection and ONNX session creation.
  * Implements a smart fallback chain: WebGPU → WebNN → WASM
@@ -102,6 +125,7 @@ declare class RuntimeManager {
     static createSession(modelBuffer: ArrayBuffer, providers?: string[]): Promise<{
         session: ort.InferenceSession;
         provider: string;
+        failures: ProviderFailure[];
     }>;
     /**
      * Empirically probe the largest single storage buffer the adapter's device
@@ -147,6 +171,15 @@ interface TokenizerConfig {
      * Without it, pieces are looked up exactly as produced by the merge table.
      */
     bpeSpaceMarker?: string;
+    /**
+     * HuggingFace `BertNormalizer.clean_text`: drop control characters and
+     * U+FFFD, and turn every whitespace character into a plain space.
+     */
+    cleanText?: boolean;
+    /** HuggingFace `BertNormalizer.handle_chinese_chars`: put spaces around CJK ideographs. */
+    handleChineseChars?: boolean;
+    /** HuggingFace `BertNormalizer.strip_accents`: decompose (NFD) and drop combining marks. */
+    stripAccents?: boolean;
 }
 interface EncodingResult {
     inputIds: Int32Array;
@@ -177,12 +210,20 @@ declare class Tokenizer {
     private mergeRanks;
     private usesBPE;
     private bpeSpaceMarker;
+    private cleanText;
+    private handleChineseChars;
+    private stripAccents;
     constructor(config: TokenizerConfig);
     /**
      * Load tokenizer configuration from a JSON URL (tokenizer.json or vocab.json).
      */
     static fromUrl(url: string, options?: DownloadOptions): Promise<Tokenizer>;
-    private static normalizerLowercase;
+    /**
+     * Build a tokenizer from already-parsed JSON: a HuggingFace `tokenizer.json`
+     * or a plain `{ token: id }` vocabulary.
+     */
+    static fromJSON(config: any): Tokenizer;
+    private static normalizerConfig;
     /**
      * Encode text into token IDs with attention mask.
      * Handles WordPiece tokenization for BERT-like models.
@@ -205,8 +246,10 @@ declare class Tokenizer {
      * was declared in `specialTokens` or is present in the main vocabulary.
      */
     getSpecialTokenId(token: string): number | undefined;
+    /** Text clean-up in the order HuggingFace's BertNormalizer applies it. */
+    private normalize;
     /**
-     * Pre-tokenize text: lowercase, split on whitespace and punctuation boundaries.
+     * Pre-tokenize text: normalize, split on whitespace and punctuation boundaries.
      */
     private preTokenize;
     /**
@@ -283,8 +326,8 @@ interface EdgeInferOptions extends ModelOptions, DownloadOptions {
     tokenizerUrl?: string;
     tokenizerConfig?: TokenizerConfig;
     /**
-     * Force int64 `input_ids`/`attention_mask` tensors. By default the engine
-     * inspects ONNX input metadata and falls back to int32.
+     * Force int64 text input tensors. By default the engine reads the type each
+     * input declares in the ONNX metadata, and uses int32 when there is none.
      */
     int64Inputs?: boolean;
 }
@@ -336,6 +379,7 @@ declare class EdgeInfer {
     private _outputNames;
     private _modelSize;
     private _provider;
+    private _providerFailures;
     private _int64Inputs;
     private constructor();
     /**
@@ -403,8 +447,9 @@ declare class EdgeInfer {
     /** Argmax (temperature 0) or temperature/top-k sampling over last-token logits. */
     private pickNextToken;
     private static pastInputName;
-    private useInt64Inputs;
-    /** Build input_ids/attention_mask tensors in the dtype the model declares. */
+    /** Whether the model declares the named input as `tensor(int64)`. */
+    private isInt64Input;
+    /** Build the text input tensors in the dtype the model declares for each. */
     private textInputs;
     /**
      * Sentiment analysis.
@@ -432,7 +477,10 @@ declare class EdgeInfer {
     get inputNames(): readonly string[];
     get outputNames(): readonly string[];
     get modelSize(): number;
+    /** The provider that created the running session, not the one that was hoped for. */
     get executionProvider(): string;
+    /** Providers that were tried first and failed, with ONNX Runtime's reason. */
+    get providerFailures(): readonly ProviderFailure[];
     /**
      * Release all resources (ONNX session, GPU memory).
      */
@@ -995,4 +1043,4 @@ declare function calculateKernelThroughput(elements: number, durationMs: number,
 };
 declare function cpuReferenceReduction(data: Float32Array): number;
 
-export { AgentWorkflowEngine, AgentWorkflowError, type AgentWorkflowErrorCode, type AgentWorkflowExecutionReport, type AgentWorkflowOptions, type AudioFramingOptions, AudioProcessor, type AudioTensorOutput, type BatchEvalSummary, type ChatMessage, type ChatOptions, type ChatResult, type CheckScore, type CiFinding, type CiJobSpec, type CiPipelinePlan, type CiPipelineSpec, CiRunnerPlanError, type CiRunnerPlanErrorCode, type CiWave, type ClassificationResult, type ComplianceAuditReport, type ComplianceRule, DEFAULT_INFERENCE_RUBRIC, DealGateError, type DealGateErrorCode, type DealSourceResolver, type DecodeResult, type Detection, type DownloadOptions, EdgeInfer, type EdgeInferOptions, type EmbedFn, type EncodingResult, EventEmitter, type GPUCapabilities, type GenerateOptions, type GenerationEvent, type GenerationResult, type GpuBenchmarkResult, type GpuKernelConfig, ImageProcessor, IndexedDbVectorStore, type InferenceKind, type InferenceRecord, type InferenceRubric, type LanguageModel, type LeverageScoreReport, LogisticsComplianceError, type LogisticsComplianceErrorCode, LogisticsCompliancePipeline, type LogitPolicy, MatryoshkaIndex, type MatryoshkaOptions, type MelSpectrogramOptions, MemoryVectorStore, MockLanguageModel, ModelCache, type ModelOptions, type ModelState, OnnxCausalLM, type OnnxCausalOptions, PAGED_ATTENTION_BLOCK_SIZE, PAGED_ATTENTION_MAX_HEAD_DIM, PAGED_ATTENTION_WGSL, PAGED_ATTENTION_WORKGROUP_SIZE, PagedAttentionError, type PagedAttentionErrorCode, type PagedAttentionParams, type PagedAttentionResult, type ReconciliationReport, type RepairLedgerEntry, type RepairResult, type RubricCheckSpec, type RunnerCapacityProbe, type RunnerCapacityProbeResult, type RunnerPoolSpec, RuntimeManager, type SearchOptions, type SearchResult, SpeculativeDecoder, type SpeculativeGenerationResult, type SpeculativeOptions, type SpeculativeStats, StreamingAudioBuffer, TENSOR_REDUCTION_WGSL, Tokenizer, type TokenizerConfig, type TradeDocument, type TradeDocumentType, type TradeLineItem, type TransactionLineItem, type UnderwritingReport, type UnderwritingRequest, type VRAMProbeOptions, type VRAMProbeResult, type ValidationException, type VectorRecord, type VectorStore, type VerificationIssue, type VerifyResult, type WorkflowStepConfig, type WorkflowStepResult, calculateKernelThroughput, cpuReferenceReduction, createMatryoshkaEmbedder, dequantizeInt8, embedMatryoshka, evaluateClientDealDeployment, l2Normalize, planCiPipeline, probability, quantizeInt8, repairInferenceOutput, residualDistribution, runAgentWorkflow, runPagedAttention, runVerifyRepairBatch, sample, softmax, truncateAndNormalize, validateTradeDocument, verifyInferenceOutput };
+export { AgentWorkflowEngine, AgentWorkflowError, type AgentWorkflowErrorCode, type AgentWorkflowExecutionReport, type AgentWorkflowOptions, type AudioFramingOptions, AudioProcessor, type AudioTensorOutput, type BatchEvalSummary, type ChatMessage, type ChatOptions, type ChatResult, type CheckScore, type CiFinding, type CiJobSpec, type CiPipelinePlan, type CiPipelineSpec, CiRunnerPlanError, type CiRunnerPlanErrorCode, type CiWave, type ClassificationResult, type ComplianceAuditReport, type ComplianceRule, DEFAULT_INFERENCE_RUBRIC, DealGateError, type DealGateErrorCode, type DealSourceResolver, type DecodeResult, type Detection, type DownloadOptions, type DownloadProgress, EdgeInfer, type EdgeInferOptions, type EmbedFn, type EncodingResult, EventEmitter, type GPUCapabilities, type GenerateOptions, type GenerationEvent, type GenerationResult, type GpuBenchmarkResult, type GpuKernelConfig, ImageProcessor, IndexedDbVectorStore, type InferenceKind, type InferenceRecord, type InferenceRubric, type LanguageModel, type LeverageScoreReport, LogisticsComplianceError, type LogisticsComplianceErrorCode, LogisticsCompliancePipeline, type LogitPolicy, MatryoshkaIndex, type MatryoshkaOptions, type MelSpectrogramOptions, MemoryVectorStore, MockLanguageModel, ModelCache, type ModelOptions, type ModelState, OnnxCausalLM, type OnnxCausalOptions, PAGED_ATTENTION_BLOCK_SIZE, PAGED_ATTENTION_MAX_HEAD_DIM, PAGED_ATTENTION_WGSL, PAGED_ATTENTION_WORKGROUP_SIZE, PagedAttentionError, type PagedAttentionErrorCode, type PagedAttentionParams, type PagedAttentionResult, type ProviderFailure, type ReconciliationReport, type RepairLedgerEntry, type RepairResult, type RubricCheckSpec, type RunnerCapacityProbe, type RunnerCapacityProbeResult, type RunnerPoolSpec, RuntimeManager, type SearchOptions, type SearchResult, SpeculativeDecoder, type SpeculativeGenerationResult, type SpeculativeOptions, type SpeculativeStats, StreamingAudioBuffer, TENSOR_REDUCTION_WGSL, Tokenizer, type TokenizerConfig, type TradeDocument, type TradeDocumentType, type TradeLineItem, type TransactionLineItem, type UnderwritingReport, type UnderwritingRequest, type VRAMProbeOptions, type VRAMProbeResult, type ValidationException, type VectorRecord, type VectorStore, type VerificationIssue, type VerifyResult, type WorkflowStepConfig, type WorkflowStepResult, calculateKernelThroughput, cpuReferenceReduction, createMatryoshkaEmbedder, dequantizeInt8, embedMatryoshka, evaluateClientDealDeployment, l2Normalize, planCiPipeline, probability, quantizeInt8, repairInferenceOutput, residualDistribution, runAgentWorkflow, runPagedAttention, runVerifyRepairBatch, sample, softmax, truncateAndNormalize, validateTradeDocument, verifyInferenceOutput };

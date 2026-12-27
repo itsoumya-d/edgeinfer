@@ -15,6 +15,35 @@ var EventEmitter = class {
 };
 
 // src/download.ts
+async function readBody(response, url, onProgress) {
+  if (!onProgress) return response.arrayBuffer();
+  if (!response.body) {
+    const buffer = await response.arrayBuffer();
+    onProgress({ url, loaded: buffer.byteLength, total: buffer.byteLength, fromCache: false, done: true });
+    return buffer;
+  }
+  const declared = Number(response.headers.get("content-length"));
+  const reader = response.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  const total = () => declared > 0 && loaded <= declared ? declared : void 0;
+  onProgress({ url, loaded, total: total(), fromCache: false, done: false });
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    onProgress({ url, loaded, total: total(), fromCache: false, done: false });
+  }
+  const bytes = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  onProgress({ url, loaded, total: loaded, fromCache: false, done: true });
+  return bytes.buffer;
+}
 function checkDownloadAbort(signal) {
   if (signal?.aborted) throw signal.reason ?? new DOMException("Download aborted", "AbortError");
 }
@@ -50,15 +79,33 @@ var ModelCache = class extends EventEmitter {
     super();
     this.cacheName = cacheName;
   }
+  /**
+   * Fetch a file, or return it from the Cache API. The cache is an optimisation:
+   * when the browser refuses it (private windows, full disk, blocked storage)
+   * the download still succeeds and a `cacheError` event is emitted.
+   */
   async getModel(url, forceDownload = false, options = {}) {
     return withDownloadDeadline(async (signal) => {
-      const cache = typeof caches === "undefined" ? void 0 : await caches.open(this.cacheName);
-      checkDownloadAbort(signal);
-      const cached = !forceDownload && cache ? await cache.match(url) : void 0;
+      let cache;
+      let cached;
+      try {
+        cache = typeof caches === "undefined" ? void 0 : await caches.open(this.cacheName);
+        cached = !forceDownload && cache ? await cache.match(url) : void 0;
+      } catch (error) {
+        cache = void 0;
+        this.emit("cacheError", error);
+      }
       checkDownloadAbort(signal);
       if (cached) {
         const buffer2 = await cached.arrayBuffer();
         checkDownloadAbort(signal);
+        options.onProgress?.({
+          url,
+          loaded: buffer2.byteLength,
+          total: buffer2.byteLength,
+          fromCache: true,
+          done: true
+        });
         return buffer2;
       }
       this.emit("downloadStart", url);
@@ -72,9 +119,15 @@ var ModelCache = class extends EventEmitter {
         await response.body?.cancel();
         throw new Error("EdgeInfer: partial model responses are not supported");
       }
-      const buffer = await response.arrayBuffer();
+      const buffer = await readBody(response, url, options.onProgress);
       checkDownloadAbort(signal);
-      if (cache) await cache.put(url, new Response(buffer, { headers: response.headers }));
+      if (cache) {
+        try {
+          await cache.put(url, new Response(buffer, { headers: response.headers }));
+        } catch (error) {
+          this.emit("cacheError", error);
+        }
+      }
       checkDownloadAbort(signal);
       this.emit("downloadComplete", url);
       return buffer;
@@ -107,7 +160,8 @@ var _RuntimeManager = class _RuntimeManager {
           Promise.resolve(gpu.requestAdapter()),
           ADAPTER_TIMEOUT_MS
         );
-        if (adapter) {
+        const software = adapter?.info?.isFallbackAdapter ?? adapter?.isFallbackAdapter;
+        if (adapter && software !== true) {
           capabilities.hasWebGPU = true;
           capabilities.provider = "webgpu";
           const maxBufferSize = adapter.limits?.maxBufferSize || 0;
@@ -167,6 +221,7 @@ var _RuntimeManager = class _RuntimeManager {
    */
   static async createSession(modelBuffer, providers) {
     const requestedProviders = providers || [await this.getBestExecutionProvider()];
+    const failures = [];
     for (const provider of requestedProviders) {
       try {
         const session2 = await ort.InferenceSession.create(
@@ -176,8 +231,9 @@ var _RuntimeManager = class _RuntimeManager {
             graphOptimizationLevel: "all"
           }
         );
-        return { session: session2, provider };
+        return { session: session2, provider, failures };
       } catch (err) {
+        failures.push({ provider, message: err instanceof Error ? err.message : String(err) });
         console.warn(`EdgeInfer: Failed to create session with provider "${provider}", trying next...`, err);
       }
     }
@@ -186,7 +242,7 @@ var _RuntimeManager = class _RuntimeManager {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all"
     });
-    return { session, provider: "wasm" };
+    return { session, provider: "wasm", failures };
   }
   /**
    * Empirically probe the largest single storage buffer the adapter's device
@@ -225,21 +281,36 @@ var _RuntimeManager = class _RuntimeManager {
     const tested = [];
     const STORAGE = 128;
     const COPY_DST = 8;
-    const attempt = (size2) => {
+    const scoped = typeof device.pushErrorScope === "function" && typeof device.popErrorScope === "function";
+    const attempt = async (size2) => {
       tested.push(size2);
+      if (scoped) {
+        device.pushErrorScope("validation");
+        device.pushErrorScope("out-of-memory");
+      }
+      let created = true;
       try {
         const buffer = device.createBuffer({ size: size2, usage: STORAGE | COPY_DST });
         buffer?.destroy?.();
-        return true;
       } catch {
-        return false;
+        created = false;
       }
+      if (scoped) {
+        try {
+          const outOfMemory = await device.popErrorScope();
+          const invalid = await device.popErrorScope();
+          if (outOfMemory || invalid) created = false;
+        } catch {
+          created = false;
+        }
+      }
+      return created;
     };
     let low = 0;
     let high = 0;
     let size = Math.min(start, max);
     while (size >= 1) {
-      if (attempt(size)) {
+      if (await attempt(size)) {
         low = size;
         break;
       }
@@ -259,7 +330,7 @@ var _RuntimeManager = class _RuntimeManager {
     }
     let next = Math.min(max, low * 2);
     while (next > low && tested.length < 16) {
-      if (attempt(next)) {
+      if (await attempt(next)) {
         low = next;
         next = Math.min(max, low * 2);
         if (low === max) break;
@@ -272,7 +343,7 @@ var _RuntimeManager = class _RuntimeManager {
     while (high - low > step && tested.length < 24) {
       const mid = Math.floor((low + high) / 2);
       if (mid <= low || mid >= high) break;
-      if (attempt(mid)) low = mid;
+      if (await attempt(mid)) low = mid;
       else high = mid;
     }
     device.destroy?.();
@@ -325,6 +396,13 @@ _RuntimeManager.cachedCapabilities = null;
 var RuntimeManager = _RuntimeManager;
 
 // src/tokenizer.ts
+var WORDPIECE_MAX_WORD_CHARS = 100;
+function isCjkIdeograph(codePoint) {
+  return codePoint >= 19968 && codePoint <= 40959 || codePoint >= 13312 && codePoint <= 19903 || codePoint >= 131072 && codePoint <= 173791 || codePoint >= 173824 && codePoint <= 177983 || codePoint >= 177984 && codePoint <= 178207 || codePoint >= 178208 && codePoint <= 183983 || codePoint >= 63744 && codePoint <= 64255 || codePoint >= 194560 && codePoint <= 195103;
+}
+function isBertPunctuation(char) {
+  return /[!-/:-@[-`{-~]/.test(char) || /\p{P}/u.test(char);
+}
 var Tokenizer = class _Tokenizer {
   constructor(config) {
     this.vocab = new Map(Object.entries(config.vocab));
@@ -348,6 +426,9 @@ var Tokenizer = class _Tokenizer {
     this.bpeCache = /* @__PURE__ */ new Map();
     this.usesBPE = this.merges.length > 0;
     this.bpeSpaceMarker = config.bpeSpaceMarker ?? "";
+    this.cleanText = config.cleanText ?? false;
+    this.handleChineseChars = config.handleChineseChars ?? false;
+    this.stripAccents = config.stripAccents ?? false;
     this.mergeRanks = /* @__PURE__ */ new Map();
     this.merges.forEach(([first, second], rank) => {
       this.mergeRanks.set(`${first} ${second}`, rank);
@@ -366,6 +447,16 @@ var Tokenizer = class _Tokenizer {
       }
       return response.json();
     }, options);
+    return _Tokenizer.fromJSON(config);
+  }
+  /**
+   * Build a tokenizer from already-parsed JSON: a HuggingFace `tokenizer.json`
+   * or a plain `{ token: id }` vocabulary.
+   */
+  static fromJSON(config) {
+    if (!config || typeof config !== "object") {
+      throw new Error("Tokenizer JSON must be an object");
+    }
     if (config.model && config.model.vocab) {
       const specialTokens = {};
       if (config.added_tokens) {
@@ -375,7 +466,7 @@ var Tokenizer = class _Tokenizer {
       }
       return new _Tokenizer({
         vocab: config.model.vocab,
-        lowercase: config.normalizer === void 0 ? void 0 : _Tokenizer.normalizerLowercase(config.normalizer),
+        ..._Tokenizer.normalizerConfig(config.normalizer),
         merges: config.model.merges || [],
         specialTokens,
         maxLength: config.truncation?.max_length || 512,
@@ -387,16 +478,23 @@ var Tokenizer = class _Tokenizer {
     }
     return new _Tokenizer({ vocab: config });
   }
-  static normalizerLowercase(normalizer) {
-    if (normalizer === void 0) return true;
-    if (normalizer === null) return false;
+  static normalizerConfig(normalizer) {
+    if (normalizer === void 0) return {};
+    if (normalizer === null) return { lowercase: false };
     if (typeof normalizer !== "object") throw new Error("Unsupported tokenizer normalizer");
     const value = normalizer;
-    if (value.type === "Lowercase") return true;
-    if (value.type === "BertNormalizer" && typeof value.lowercase === "boolean" && value.strip_accents === false && value.clean_text === false && value.handle_chinese_chars === false) {
-      return value.lowercase;
+    if (value.type === "Lowercase") return { lowercase: true };
+    if (value.type === "BertNormalizer" && typeof value.lowercase === "boolean" && typeof value.clean_text === "boolean" && typeof value.handle_chinese_chars === "boolean" && (value.strip_accents === null || value.strip_accents === void 0 || typeof value.strip_accents === "boolean")) {
+      return {
+        lowercase: value.lowercase,
+        cleanText: value.clean_text,
+        handleChineseChars: value.handle_chinese_chars,
+        // HuggingFace: an unset strip_accents follows lowercase. Every uncased
+        // BERT and MiniLM export ships `"strip_accents": null, "lowercase": true`.
+        stripAccents: value.strip_accents ?? value.lowercase
+      };
     }
-    throw new Error("Unsupported tokenizer normalizer; only identity, Lowercase, or casing-only BertNormalizer is supported");
+    throw new Error("Unsupported tokenizer normalizer; only identity, Lowercase, or a complete BertNormalizer is supported");
   }
   /**
    * Encode text into token IDs with attention mask.
@@ -483,11 +581,28 @@ var Tokenizer = class _Tokenizer {
   getSpecialTokenId(token) {
     return this.specialTokens.get(token) ?? this.vocab.get(token);
   }
+  /** Text clean-up in the order HuggingFace's BertNormalizer applies it. */
+  normalize(text) {
+    let out = text;
+    if (this.cleanText) {
+      out = out.replace(/[\t\n\r]/g, " ").replace(/[\p{Cc}\p{Cf}\p{Co}\uFFFD]/gu, "").replace(/\s/g, " ");
+    }
+    if (this.handleChineseChars) {
+      let spaced = "";
+      for (const char of out) {
+        spaced += isCjkIdeograph(char.codePointAt(0)) ? ` ${char} ` : char;
+      }
+      out = spaced;
+    }
+    if (this.stripAccents) out = out.normalize("NFD").replace(/\p{Mn}/gu, "");
+    if (this.lowercase) out = out.toLowerCase();
+    return out;
+  }
   /**
-   * Pre-tokenize text: lowercase, split on whitespace and punctuation boundaries.
+   * Pre-tokenize text: normalize, split on whitespace and punctuation boundaries.
    */
   preTokenize(text) {
-    const normalized = (this.lowercase ? text.toLowerCase() : text).trim();
+    const normalized = this.normalize(text).trim();
     if (!normalized) return [];
     const tokens = [];
     let current = "";
@@ -495,7 +610,7 @@ var Tokenizer = class _Tokenizer {
       if (/\s/.test(char)) {
         if (current) tokens.push(current);
         current = "";
-      } else if (/[.,!?;:'"()\[\]{}\-\/\\@#$%^&*~`|<>]/.test(char) || /\p{P}/u.test(char)) {
+      } else if (isBertPunctuation(char) && !(this.usesBPE && (char === "+" || char === "="))) {
         if (current) tokens.push(current);
         tokens.push(char);
         current = "";
@@ -515,6 +630,7 @@ var Tokenizer = class _Tokenizer {
     if (this.vocab.has(word)) {
       return [this.vocab.get(word)];
     }
+    if (Array.from(word).length > WORDPIECE_MAX_WORD_CHARS) return [this.unkTokenId];
     const tokens = [];
     let start = 0;
     while (start < word.length) {
@@ -532,12 +648,8 @@ var Tokenizer = class _Tokenizer {
         }
         end--;
       }
-      if (!found) {
-        tokens.push(this.unkTokenId);
-        start++;
-      } else {
-        start = end;
-      }
+      if (!found) return [this.unkTokenId];
+      start = end;
     }
     return tokens;
   }
@@ -842,6 +954,16 @@ var AudioProcessor = class _AudioProcessor {
 
 // src/edgeinfer.ts
 import * as ort2 from "onnxruntime-web";
+
+// src/run-queue.ts
+var lastRun = Promise.resolve();
+function runExclusive(run) {
+  const result = lastRun.then(run, run);
+  lastRun = result.catch(() => void 0);
+  return result;
+}
+
+// src/edgeinfer.ts
 function throwIfAborted(signal) {
   if (signal?.aborted) {
     throw signal.reason ?? new DOMException("Generation aborted", "AbortError");
@@ -869,7 +991,7 @@ function defaultChatTemplate(messages) {
 <|assistant|>`;
 }
 var EdgeInfer = class _EdgeInfer {
-  constructor(session, modelSize, provider, int64Inputs, tokenizer) {
+  constructor(session, modelSize, provider, int64Inputs, tokenizer, providerFailures = []) {
     this.tokenizer = null;
     this._provider = "wasm";
     this.session = session;
@@ -879,6 +1001,7 @@ var EdgeInfer = class _EdgeInfer {
     this._provider = provider;
     this._int64Inputs = int64Inputs;
     this.tokenizer = tokenizer || null;
+    this._providerFailures = providerFailures;
   }
   /**
    * Load a model from URL with automatic caching and optimal provider selection.
@@ -893,7 +1016,7 @@ var EdgeInfer = class _EdgeInfer {
    */
   static async fromBuffer(buffer, options) {
     checkDownloadAbort(options?.signal);
-    const { session, provider } = await RuntimeManager.createSession(
+    const { session, provider, failures } = await RuntimeManager.createSession(
       buffer,
       options?.executionProviders
     );
@@ -901,12 +1024,13 @@ var EdgeInfer = class _EdgeInfer {
       checkDownloadAbort(options?.signal);
       let tokenizer;
       if (options?.tokenizerUrl) {
-        tokenizer = await Tokenizer.fromUrl(options.tokenizerUrl, options);
+        const json = await new ModelCache(options.cacheName).getModel(options.tokenizerUrl, options.forceDownload, options);
+        tokenizer = Tokenizer.fromJSON(JSON.parse(new TextDecoder().decode(json)));
       } else if (options?.tokenizerConfig) {
         tokenizer = new Tokenizer(options.tokenizerConfig);
       }
       checkDownloadAbort(options?.signal);
-      return new _EdgeInfer(session, buffer.byteLength, provider, options?.int64Inputs ?? false, tokenizer);
+      return new _EdgeInfer(session, buffer.byteLength, provider, options?.int64Inputs ?? false, tokenizer, failures);
     } catch (error) {
       try {
         await session.release();
@@ -1015,7 +1139,7 @@ var EdgeInfer = class _EdgeInfer {
     const eosTokenId = options.eosTokenId ?? tokenizer.getSpecialTokenId("</s>") ?? tokenizer.getSpecialTokenId("<|endoftext|>");
     const encoding = tokenizer.encode(prompt, { addSpecialTokens: true });
     const promptIds = Array.from(encoding.inputIds);
-    const int64 = this.useInt64Inputs();
+    const int64 = this.isInt64Input("input_ids");
     const makeIds = (values) => int64 ? BigInt64Array.from(values, (v) => BigInt(v)) : Int32Array.from(values);
     const dtype = int64 ? "int64" : "int32";
     let current = promptIds;
@@ -1039,7 +1163,7 @@ var EdgeInfer = class _EdgeInfer {
       for (const [name, tensor] of Object.entries(past)) {
         if (this._inputNames.includes(name)) inputs[name] = tensor;
       }
-      const results = await this.session.run(inputs);
+      const results = await runExclusive(() => this.session.run(inputs));
       const logits = this.findLogits(results);
       const next = this.pickNextToken(logits, temperature, topK);
       generated.push(next);
@@ -1147,20 +1271,22 @@ var EdgeInfer = class _EdgeInfer {
     if (!outputName.startsWith("present")) return null;
     return outputName.replace(/^present/, "past_key_values");
   }
-  useInt64Inputs() {
+  /** Whether the model declares the named input as `tensor(int64)`. */
+  isInt64Input(name) {
     if (this._int64Inputs) return true;
     const metadata = this.session.inputMetadata;
-    return metadata?.["input_ids"]?.type === "int64";
+    if (!metadata) return false;
+    const entry = Array.isArray(metadata) ? metadata.find((input) => input.name === name) : metadata[name];
+    return entry?.type === "int64";
   }
-  /** Build input_ids/attention_mask tensors in the dtype the model declares. */
+  /** Build the text input tensors in the dtype the model declares for each. */
   textInputs(encoding) {
-    const int64 = this.useInt64Inputs();
     const inputs = {
-      input_ids: int64 ? encoding.inputIdsInt64 : encoding.inputIds,
-      attention_mask: int64 ? encoding.attentionMaskInt64 : encoding.attentionMask
+      input_ids: this.isInt64Input("input_ids") ? encoding.inputIdsInt64 : encoding.inputIds,
+      attention_mask: this.isInt64Input("attention_mask") ? encoding.attentionMaskInt64 : encoding.attentionMask
     };
     if (this._inputNames.includes("token_type_ids")) {
-      inputs["token_type_ids"] = int64 ? new BigInt64Array(encoding.inputIds.length) : new Int32Array(encoding.inputIds.length);
+      inputs["token_type_ids"] = this.isInt64Input("token_type_ids") ? new BigInt64Array(encoding.inputIds.length) : new Int32Array(encoding.inputIds.length);
     }
     return inputs;
   }
@@ -1252,8 +1378,13 @@ var EdgeInfer = class _EdgeInfer {
   get modelSize() {
     return this._modelSize;
   }
+  /** The provider that created the running session, not the one that was hoped for. */
   get executionProvider() {
     return this._provider;
+  }
+  /** Providers that were tried first and failed, with ONNX Runtime's reason. */
+  get providerFailures() {
+    return this._providerFailures;
   }
   /**
    * Release all resources (ONNX session, GPU memory).
@@ -1281,7 +1412,7 @@ var EdgeInfer = class _EdgeInfer {
       const shape = shapes?.[key] ?? [1, data.length];
       tensorInputs[key] = new ort2.Tensor(type, data, shape);
     }
-    return this.session.run(tensorInputs);
+    return runExclusive(() => this.session.run(tensorInputs));
   }
   /** ONNX tensor shape for a 3-channel image tensor in the given layout. */
   static imageShape(imageData, layout) {
@@ -1917,7 +2048,7 @@ var OnnxCausalLM = class {
         [1, all.length]
       );
     }
-    const outputs = await this.session.run(feeds);
+    const outputs = await runExclusive(() => this.session.run(feeds));
     const tensor = outputs[this.logitsName];
     if (!tensor) {
       throw new Error(`ONNX model did not return "${this.logitsName}"`);

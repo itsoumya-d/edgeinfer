@@ -1,11 +1,64 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2024-2026 Soumya Debnath
 
+/** One progress report for one file. `loaded` counts bytes after any content decoding. */
+export interface DownloadProgress {
+  url: string;
+  loaded: number;
+  /** From Content-Length. Undefined when the server does not send a usable one. */
+  total?: number;
+  /** True when the bytes came from the Cache API and nothing was downloaded. */
+  fromCache: boolean;
+  /** True on the last report for this file. */
+  done: boolean;
+}
+
 /** Per-transfer options; covers response headers and the entire response body. */
 export interface DownloadOptions {
   signal?: AbortSignal;
   /** Default 120 seconds per model/tokenizer transfer, not an inference timeout. */
   downloadTimeoutMs?: number;
+  /** Called while a file downloads, and once with `fromCache: true` on a cache hit. */
+  onProgress?: (progress: DownloadProgress) => void;
+}
+
+/** Read a response body completely, reporting bytes as they arrive. */
+export async function readBody(
+  response: Response,
+  url: string,
+  onProgress?: (progress: DownloadProgress) => void
+): Promise<ArrayBuffer> {
+  if (!onProgress) return response.arrayBuffer();
+  if (!response.body) {
+    const buffer = await response.arrayBuffer();
+    onProgress({ url, loaded: buffer.byteLength, total: buffer.byteLength, fromCache: false, done: true });
+    return buffer;
+  }
+
+  const declared = Number(response.headers.get('content-length'));
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+  // Content-Length is the compressed size when the server used gzip or brotli,
+  // while `loaded` counts decoded bytes. Stop quoting a total that is overtaken.
+  const total = () => (declared > 0 && loaded <= declared ? declared : undefined);
+  onProgress({ url, loaded, total: total(), fromCache: false, done: false });
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    onProgress({ url, loaded, total: total(), fromCache: false, done: false });
+  }
+
+  const bytes = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  onProgress({ url, loaded, total: loaded, fromCache: false, done: true });
+  return bytes.buffer;
 }
 
 /** Compatible with AbortController implementations without throwIfAborted. */

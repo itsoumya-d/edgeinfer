@@ -44,6 +44,12 @@ export interface GPUCapabilities {
   recommendedQuantization: 'fp32' | 'fp16' | 'int8' | 'int4';
 }
 
+/** A provider that was tried and could not create the session, and why. */
+export interface ProviderFailure {
+  provider: string;
+  message: string;
+}
+
 /** Max time to wait for navigator.gpu.requestAdapter() before giving up. */
 const ADAPTER_TIMEOUT_MS = 5000;
 
@@ -84,7 +90,10 @@ export class RuntimeManager {
           Promise.resolve(gpu.requestAdapter()),
           ADAPTER_TIMEOUT_MS
         );
-        if (adapter) {
+        // A fallback adapter emulates WebGPU on the CPU. It is slower than the
+        // WASM backend, so it does not count as GPU acceleration.
+        const software = adapter?.info?.isFallbackAdapter ?? adapter?.isFallbackAdapter;
+        if (adapter && software !== true) {
           capabilities.hasWebGPU = true;
           capabilities.provider = 'webgpu';
 
@@ -159,8 +168,9 @@ export class RuntimeManager {
   static async createSession(
     modelBuffer: ArrayBuffer,
     providers?: string[]
-  ): Promise<{ session: ort.InferenceSession; provider: string }> {
+  ): Promise<{ session: ort.InferenceSession; provider: string; failures: ProviderFailure[] }> {
     const requestedProviders = providers || [await this.getBestExecutionProvider()];
+    const failures: ProviderFailure[] = [];
 
     // Try each provider in order, falling back on failure
     for (const provider of requestedProviders) {
@@ -172,8 +182,9 @@ export class RuntimeManager {
             graphOptimizationLevel: 'all',
           }
         );
-        return { session, provider };
+        return { session, provider, failures };
       } catch (err) {
+        failures.push({ provider, message: err instanceof Error ? err.message : String(err) });
         console.warn(`EdgeInfer: Failed to create session with provider "${provider}", trying next...`, err);
       }
     }
@@ -184,7 +195,7 @@ export class RuntimeManager {
       executionProviders: ['wasm'],
       graphOptimizationLevel: 'all',
     });
-    return { session, provider: 'wasm' };
+    return { session, provider: 'wasm', failures };
   }
 
   /**
@@ -234,22 +245,42 @@ export class RuntimeManager {
     const STORAGE = 0x80;
     const COPY_DST = 0x8;
 
-    const attempt = (size: number): boolean => {
+    // In a browser createBuffer() does not throw when a buffer is too large or
+    // memory runs out: it returns an invalid buffer and reports the failure
+    // through an error scope. Without the scopes every size looks allocatable
+    // and the browser logs an uncaptured GPU error for each attempt.
+    const scoped = typeof device.pushErrorScope === 'function'
+      && typeof device.popErrorScope === 'function';
+    const attempt = async (size: number): Promise<boolean> => {
       tested.push(size);
+      if (scoped) {
+        device.pushErrorScope('validation');
+        device.pushErrorScope('out-of-memory');
+      }
+      let created = true;
       try {
         const buffer = device.createBuffer({ size, usage: STORAGE | COPY_DST });
         buffer?.destroy?.();
-        return true;
       } catch {
-        return false;
+        created = false;
       }
+      if (scoped) {
+        try {
+          const outOfMemory = await device.popErrorScope();
+          const invalid = await device.popErrorScope();
+          if (outOfMemory || invalid) created = false;
+        } catch {
+          created = false; // Device lost.
+        }
+      }
+      return created;
     };
 
     let low = 0;
     let high = 0;
     let size = Math.min(start, max);
     while (size >= 1) {
-      if (attempt(size)) {
+      if (await attempt(size)) {
         low = size;
         break;
       }
@@ -271,7 +302,7 @@ export class RuntimeManager {
 
     let next = Math.min(max, low * 2);
     while (next > low && tested.length < 16) {
-      if (attempt(next)) {
+      if (await attempt(next)) {
         low = next;
         next = Math.min(max, low * 2);
         if (low === max) break;
@@ -285,7 +316,7 @@ export class RuntimeManager {
     while (high - low > step && tested.length < 24) {
       const mid = Math.floor((low + high) / 2);
       if (mid <= low || mid >= high) break;
-      if (attempt(mid)) low = mid;
+      if (await attempt(mid)) low = mid;
       else high = mid;
     }
 

@@ -2,13 +2,14 @@
 
 > EdgeInfer runs small ONNX models inside the browser on WebGPU or WebAssembly, so inference costs nothing per call and user data never leaves the device.
 
-EdgeInfer wraps ONNX Runtime Web to run ML models in the browser. It auto-selects the best execution provider (WebGPU > WebNN > WASM), caches models via the Cache API, and provides high-level methods for text classification, embeddings, sentiment analysis, and image classification. The package is pre-release, has no npm publication, and no production adopters as of 2026.
+EdgeInfer wraps ONNX Runtime Web to run ML models in the browser. It auto-selects the best execution provider (WebGPU > WebNN > WASM), caches models via the Cache API, and provides high-level methods for text classification, embeddings, sentiment analysis, and image classification. The package is pre-release and has no production adopters as of 2026. Use 2.0.1 or later: 2.0.0 cannot load standard BERT or MiniLM exports.
 
 ## Status
 
 - [Pre-release — no production adopters](https://github.com/itsoumya-d/edgeinfer)
-- [Not published on npm — install via jsDelivr or git clone](https://itsoumya-d.github.io/edgeinfer/)
-- [License: MIT License](https://mariadb.com/bsl11/)
+- [Live demo: all-MiniLM-L6-v2 semantic search in the browser](https://itsoumya-d.github.io/edgeinfer/demo/)
+- Install: `npm install edgeinfer` (2.0.1 or later)
+- [License: MIT License](https://github.com/itsoumya-d/edgeinfer/blob/main/LICENSE)
 
 ## Correct Package Information
 

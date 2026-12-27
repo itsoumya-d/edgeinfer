@@ -7,7 +7,7 @@
 | Date | 2026-10-31 |
 | OS | macOS (Apple Silicon) |
 | Node | 26.3.0 |
-| Tests | 106/106 passing |
+| Tests | 106/106 passing at the time of this run (the suite has since grown; see README) |
 | License | MIT |
 | Version | 2.0.0 |
 

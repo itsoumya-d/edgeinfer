@@ -98,4 +98,52 @@ describe('RuntimeManager.probeVRAM', () => {
       else delete globalThis.navigator;
     }
   });
+
+  // Browsers do not throw from createBuffer(); they report through error scopes.
+  test('uses error scopes, because browsers never throw for an oversized buffer', async () => {
+    const limit = 100 * MIB;
+    const scopes = [];
+    let uncaptured = 0;
+    const adapter = {
+      limits: { maxBufferSize: 4096 * MIB, maxStorageBufferBindingSize: 2048 * MIB },
+      requestDevice: async () => ({
+        pushErrorScope(filter) { scopes.push({ filter, error: null }); },
+        async popErrorScope() { return scopes.pop().error; },
+        createBuffer({ size }) {
+          if (size > limit) {
+            const scope = scopes.findLast((s) => s.filter === 'validation');
+            if (scope) scope.error = { message: 'Buffer size exceeds the max buffer size limit' };
+            else uncaptured++;
+          }
+          return { destroy() {} };
+        },
+        destroy() {},
+      }),
+    };
+    const result = await RuntimeManager.probeVRAM(adapter, { startBytes: 8 * MIB, stepBytes: 4 * MIB });
+    assert.equal(uncaptured, 0);
+    assert.equal(scopes.length, 0, 'every scope must be popped');
+    assert.ok(result.maxAllocationBytes <= limit && result.maxAllocationBytes >= limit - 4 * MIB,
+      `reported ${result.maxAllocationBytes / MIB} MiB`);
+  });
+
+  for (const [where, extra] of [['adapter.info', { info: { isFallbackAdapter: true } }], ['adapter', { isFallbackAdapter: true }]]) {
+    test(`a software adapter (${where}.isFallbackAdapter) does not count as WebGPU`, async () => {
+      const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: { gpu: { requestAdapter: async () => ({ ...mockAdapter(100 * MIB).adapter, ...extra }) } },
+      });
+      RuntimeManager.resetCache();
+      try {
+        const caps = await RuntimeManager.detectCapabilities();
+        assert.equal(caps.hasWebGPU, false);
+        assert.equal(caps.provider, 'wasm');
+      } finally {
+        RuntimeManager.resetCache();
+        if (original) Object.defineProperty(globalThis, 'navigator', original);
+        else delete globalThis.navigator;
+      }
+    });
+  }
 });
