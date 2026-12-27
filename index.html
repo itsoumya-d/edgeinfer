@@ -270,7 +270,7 @@
             margin-bottom: 64px;
         }
 
-        /* Sentiment Demo */
+        /* Link to the live demo */
         .demo-box {
             background: var(--card-bg);
             border: 1px solid var(--border-subtle);
@@ -298,52 +298,6 @@
             color: var(--secondary);
             margin-bottom: 16px;
             display: block;
-        }
-
-        .demo-input {
-            width: 100%;
-            background: transparent;
-            border: none;
-            color: var(--text-heading);
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 24px;
-            outline: none;
-            margin-bottom: 24px;
-        }
-        
-        .demo-input::placeholder {
-            color: rgba(209, 213, 219, 0.3);
-        }
-
-        .demo-result {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .sentiment-badge {
-            padding: 4px 12px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            background: rgba(255,255,255,0.05);
-            transition: all 0.3s ease;
-        }
-
-        .confidence-bar-bg {
-            flex-grow: 1;
-            height: 6px;
-            background: var(--border-subtle);
-            border-radius: 3px;
-            overflow: hidden;
-        }
-
-        .confidence-bar-fill {
-            height: 100%;
-            width: 0%;
-            background: var(--tertiary);
-            border-radius: 3px;
-            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.5s ease;
         }
 
         /* Cost Comparison */
@@ -683,6 +637,12 @@
                 <a href="https://github.com/itsoumya-d/edgeinfer#performance" class="btn btn-secondary" rel="noopener noreferrer">Performance &amp; Limitations</a>
             </div>
 
+            <div class="demo-box gsap-hero" style="margin-bottom:48px;">
+                <span class="demo-label">// Live demo: a real model in your browser</span>
+                <p style="margin:0 0 16px;font-size:16px;">Search a set of notes, or your own text, by meaning. The demo page downloads all-MiniLM-L6-v2 (23 MB, 8-bit) when you press its button, runs it in the tab through EdgeInfer, and shows its measured timings and a self-test next to the results.</p>
+                <a href="./demo/" class="btn btn-primary">Open the live demo</a>
+            </div>
+
             <div class="chat-playground gsap-hero" data-illustrative="true" style="position: relative; z-index: 1; max-width: 600px; margin: 0 auto 48px; background: rgba(255,255,255,0.02); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(236,72,153,0.3); border-radius: 16px; padding: 24px; text-align: left; box-shadow: 0 0 20px rgba(236,72,153,0.1);">
                 <div class="chat-message user-message" style="margin-bottom: 16px; background: rgba(255,255,255,0.05); padding: 12px 16px; border-radius: 12px; border-bottom-right-radius: 4px; width: fit-content; margin-left: auto;">
                     <span style="font-weight: 500; color: var(--text-heading); font-size: 14px;">User: Explain quantum computing in simple terms</span>
@@ -699,19 +659,6 @@
                 </div>
                 <div style="text-align: center; margin-top: 16px;">
                     <span style="display: inline-block; padding: 4px 12px; background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.2); border-radius: 9999px; font-size: 12px; color: var(--tertiary);">Illustration only — no model runs on this page</span>
-                </div>
-            </div>
-
-            <div class="demo-box gsap-hero">
-                <div class="sim-note" style="display:flex;align-items:flex-start;gap:9px;margin:0 0 16px;padding:9px 13px;border:1px solid rgba(148,163,184,.25);border-left:2px solid rgba(148,163,184,.5);border-radius:8px;background:rgba(148,163,184,.06);color:#94a3b8;font-size:12.5px;line-height:1.5;text-align:left;font-family:inherit;font-weight:400;"><span aria-hidden="true" style="flex:none;opacity:.8;">&#9686;</span><span><strong style="color:#cbd5e1;font-weight:600;">Simulated demo.</strong> No model is downloaded and no inference runs here &mdash; the page only checks whether your browser exposes WebGPU. Real inference requires the SDK.</span></div>
-                <span class="demo-label">// Simulated Sentiment Demo (keyword matching, no model)</span>
-                <input type="text" class="demo-input" id="sentiment-input" placeholder="Type a sentence here..." autocomplete="off">
-                <div class="demo-result">
-                    <div class="sentiment-badge" id="sentiment-badge">Neutral</div>
-                    <div class="confidence-bar-bg">
-                        <div class="confidence-bar-fill" id="confidence-bar"></div>
-                    </div>
-                    <div class="demo-label" style="margin:0;" id="confidence-text" title="Keyword heuristic score, not a model confidence">0%</div>
                 </div>
             </div>
         </section>
@@ -1003,66 +950,6 @@ model.<span class="syntax-function">dispose</span>();</code></pre>
                 }
             };
             window.requestAnimationFrame(step);
-        }
-
-        // Simulated Sentiment Demo Logic: keyword matching only, no model runs.
-        const input = document.getElementById('sentiment-input');
-        const badge = document.getElementById('sentiment-badge');
-        const bar = document.getElementById('confidence-bar');
-        const confText = document.getElementById('confidence-text');
-
-        let timeout = null;
-
-        input.addEventListener('input', (e) => {
-            clearTimeout(timeout);
-            const val = e.target.value.trim();
-            
-            if(!val) {
-                updateUI('Neutral', 0, 'var(--border-subtle)');
-                return;
-            }
-
-            // Debounce typing
-            timeout = setTimeout(() => {
-                analyze(val);
-            }, 300);
-        });
-
-        function analyze(text) {
-            const lower = text.toLowerCase();
-            const positiveWords = ['good', 'great', 'awesome', 'amazing', 'love', 'incredible', 'best', 'excellent'];
-            const negativeWords = ['bad', 'terrible', 'awful', 'hate', 'worst', 'poor', 'trash'];
-            
-            let score = 0.5; // neutral base
-            
-            for(let w of positiveWords) {
-                if(lower.includes(w)) score += 0.3;
-            }
-            for(let w of negativeWords) {
-                if(lower.includes(w)) score -= 0.3;
-            }
-
-            // clamp
-            score = Math.max(0.01, Math.min(0.99, score));
-
-            if(score > 0.65) {
-                updateUI('Positive', score, '#27C93F');
-            } else if(score < 0.35) {
-                updateUI('Negative', 1-score, '#FF5F56');
-            } else {
-                updateUI('Neutral', score, 'var(--border-subtle)');
-            }
-        }
-
-        function updateUI(label, conf, color) {
-            badge.innerText = label;
-            badge.style.color = color;
-            badge.style.borderColor = color;
-            
-            const pct = Math.round(conf * 100);
-            bar.style.width = pct + '%';
-            bar.style.backgroundColor = color;
-            confText.innerText = pct + '%';
         }
 
         // FAQ Toggle
