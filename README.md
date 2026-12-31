@@ -604,3 +604,13 @@ BERT and MiniLM models ship. `Tokenizer.fromJSON` takes an already-parsed file.
 Other normalizers are rejected, not silently approximated. Omitted normalizers
 retain the legacy lowercase default. Merge-table BPE is implemented; full
 HuggingFace tokenizer compatibility is not.
+
+## Native core (Rust)
+
+`rust/repair_inference_output` is the Rust version of `repairInferenceOutput` in `src/verify-repair.ts`. It verifies inference records against the five-check rubric, applies bounded mechanical repairs (up to 3 rounds), emits JSONL audit lines, and flags unresolved issues for human review using only the Rust standard library.
+
+Why native: It runs without a Node runtime, enforces `#![forbid(unsafe_code)]`, and uses checked `i64` arithmetic so score or round overflow is a typed error.
+
+Run its tests: `cd rust && cargo test --all`
+
+Parity: the Rust code and the original give the same answer on all 15 cases of `fixtures/repair_inference_output.json`, which `scripts/native_fixtures.mjs` writes by running the original.
