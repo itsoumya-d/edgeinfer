@@ -1,0 +1,2476 @@
+{
+  "unit": "repair_inference_output",
+  "source": "src/verify-repair.ts:repairInferenceOutput",
+  "cases": [
+    {
+      "name": "clean_classify_passes",
+      "args": [
+        {
+          "id": "c1",
+          "kind": "classify",
+          "model": "mobilenet-v3",
+          "provider": "webgpu",
+          "latencyMs": 12,
+          "output": [
+            {
+              "label": "cat",
+              "score": 0.7
+            },
+            {
+              "label": "dog",
+              "score": 0.3
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "c1",
+          "kind": "classify",
+          "model": "mobilenet-v3",
+          "provider": "webgpu",
+          "latencyMs": 12,
+          "output": [
+            {
+              "label": "cat",
+              "score": 0.7
+            },
+            {
+              "label": "dog",
+              "score": 0.3
+            }
+          ]
+        },
+        "initialResult": {
+          "recordId": "c1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "finalResult": {
+          "recordId": "c1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 0,
+        "ledger": [],
+        "ledgerLines": [],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "clean_detect_passes",
+      "args": [
+        {
+          "id": "d1",
+          "kind": "detect",
+          "model": "yolo-tiny",
+          "provider": "wasm",
+          "latencyMs": 25,
+          "imageWidth": 640,
+          "imageHeight": 480,
+          "output": [
+            {
+              "label": "person",
+              "score": 0.91,
+              "bbox": [
+                10,
+                20,
+                200,
+                300
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "d1",
+          "kind": "detect",
+          "model": "yolo-tiny",
+          "provider": "wasm",
+          "latencyMs": 25,
+          "imageWidth": 640,
+          "imageHeight": 480,
+          "output": [
+            {
+              "label": "person",
+              "score": 0.91,
+              "bbox": [
+                10,
+                20,
+                200,
+                300
+              ]
+            }
+          ]
+        },
+        "initialResult": {
+          "recordId": "d1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "finalResult": {
+          "recordId": "d1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 0,
+        "ledger": [],
+        "ledgerLines": [],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "clean_generate_passes",
+      "args": [
+        {
+          "id": "g1",
+          "kind": "generate",
+          "model": "tinyllama",
+          "provider": "cpu",
+          "latencyMs": 40,
+          "output": {
+            "text": "Hello world",
+            "tokenIds": [
+              101,
+              202,
+              303
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "g1",
+          "kind": "generate",
+          "model": "tinyllama",
+          "provider": "cpu",
+          "latencyMs": 40,
+          "output": {
+            "text": "Hello world",
+            "tokenIds": [
+              101,
+              202,
+              303
+            ]
+          }
+        },
+        "initialResult": {
+          "recordId": "g1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "finalResult": {
+          "recordId": "g1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 0,
+        "ledger": [],
+        "ledgerLines": [],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "repair_classify_full",
+      "args": [
+        {
+          "id": "c2",
+          "kind": "classify",
+          "model": "  resnet\u0000  ",
+          "provider": "  WebGPU ",
+          "output": [
+            {
+              "label": " dog ",
+              "score": "0.2"
+            },
+            {
+              "label": "\tcat\u0007",
+              "score": 1.02
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "c2",
+          "kind": "classify",
+          "model": "resnet",
+          "provider": "webgpu",
+          "output": [
+            {
+              "label": "cat",
+              "score": 0.833333
+            },
+            {
+              "label": "dog",
+              "score": 0.166667
+            }
+          ],
+          "latencyMs": 0
+        },
+        "initialResult": {
+          "recordId": "c2",
+          "score": 20,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 0,
+              "passed": false
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "MODEL_WHITESPACE",
+              "field": "model",
+              "message": "Model identifier contains surrounding whitespace or control characters.",
+              "mechanical": true
+            },
+            {
+              "checkId": "valid_envelope",
+              "code": "PROVIDER_CASE_OR_WS",
+              "field": "provider",
+              "message": "Provider \"  WebGPU \" needs normalization to \"webgpu\".",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "STRING_SCORE",
+              "field": "output[0].score",
+              "message": "Score \"0.2\" should be coerced to number.",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "SCORE_CLAMP_DRIFT",
+              "field": "output[1].score",
+              "message": "Score 1.02 has minor drift outside [0,1] and can be clamped.",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "UNSORTED_SCORES",
+              "field": "output",
+              "message": "Output scores are not sorted descending.",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "UNNORMALIZED_SUM",
+              "field": "output",
+              "message": "Classification scores sum to 1.2200 instead of 1.",
+              "mechanical": true
+            },
+            {
+              "checkId": "clean_labels_and_text",
+              "code": "DIRTY_LABEL",
+              "field": "output[0].label",
+              "message": "Label \"\" dog \"\" has surrounding whitespace or control characters.",
+              "mechanical": true
+            },
+            {
+              "checkId": "clean_labels_and_text",
+              "code": "DIRTY_LABEL",
+              "field": "output[1].label",
+              "message": "Label \"\"\\tcat\\u0007\"\" has surrounding whitespace or control characters.",
+              "mechanical": true
+            },
+            {
+              "checkId": "finite_latency_metadata",
+              "code": "MISSING_LATENCY",
+              "field": "latencyMs",
+              "message": "latencyMs omitted; default to 0.",
+              "mechanical": true
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "c2",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 1,
+        "ledger": [
+          {
+            "recordId": "c2",
+            "round": 1,
+            "scoreBefore": 20,
+            "scoreAfter": 100,
+            "passed": true,
+            "fixesApplied": [
+              "trimmed model whitespace/control chars",
+              "normalized provider to webgpu",
+              "defaulted missing latencyMs to 0",
+              "trimmed control characters/whitespace from labels",
+              "coerced and clamped numeric scores into [0,1]",
+              "normalized classification score distribution to sum=1",
+              "sorted outputs by descending score"
+            ],
+            "humanReport": []
+          }
+        ],
+        "ledgerLines": [
+          "{\"recordId\":\"c2\",\"round\":1,\"scoreBefore\":20,\"scoreAfter\":100,\"passed\":true,\"fixesApplied\":[\"trimmed model whitespace/control chars\",\"normalized provider to webgpu\",\"defaulted missing latencyMs to 0\",\"trimmed control characters/whitespace from labels\",\"coerced and clamped numeric scores into [0,1]\",\"normalized classification score distribution to sum=1\",\"sorted outputs by descending score\"],\"humanReport\":[]}"
+        ],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "repair_detect_bbox_swap_clamp",
+      "args": [
+        {
+          "id": "d2",
+          "kind": "detect",
+          "model": "ssd",
+          "provider": "WASM",
+          "latencyMs": "18",
+          "imageWidth": 100,
+          "imageHeight": 80,
+          "output": [
+            {
+              "label": "car",
+              "score": "0.85",
+              "bbox": [
+                "120",
+                "90",
+                "-5",
+                "10"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "d2",
+          "kind": "detect",
+          "model": "ssd",
+          "provider": "wasm",
+          "latencyMs": 18,
+          "imageWidth": 100,
+          "imageHeight": 80,
+          "output": [
+            {
+              "label": "car",
+              "score": 0.85,
+              "bbox": [
+                0,
+                10,
+                100,
+                80
+              ]
+            }
+          ]
+        },
+        "initialResult": {
+          "recordId": "d2",
+          "score": 20,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 0,
+              "passed": false
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "PROVIDER_CASE_OR_WS",
+              "field": "provider",
+              "message": "Provider \"WASM\" needs normalization to \"wasm\".",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "STRING_SCORE",
+              "field": "output[0].score",
+              "message": "Score \"0.85\" should be coerced to number.",
+              "mechanical": true
+            },
+            {
+              "checkId": "valid_bbox_geometry",
+              "code": "BBOX_ORDER_OR_BOUNDS",
+              "field": "output[0].bbox",
+              "message": "BBox [120,90,-5,10] requires coordinate ordering or clamping to [100, 80].",
+              "mechanical": true
+            },
+            {
+              "checkId": "finite_latency_metadata",
+              "code": "STRING_LATENCY",
+              "field": "latencyMs",
+              "message": "latencyMs \"18\" should be coerced to number.",
+              "mechanical": true
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "d2",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 1,
+        "ledger": [
+          {
+            "recordId": "d2",
+            "round": 1,
+            "scoreBefore": 20,
+            "scoreAfter": 100,
+            "passed": true,
+            "fixesApplied": [
+              "normalized provider to wasm",
+              "coerced latencyMs string to number",
+              "coerced and clamped numeric scores into [0,1]",
+              "reordered/clamped bbox coordinates into [0..100, 0..80]"
+            ],
+            "humanReport": []
+          }
+        ],
+        "ledgerLines": [
+          "{\"recordId\":\"d2\",\"round\":1,\"scoreBefore\":20,\"scoreAfter\":100,\"passed\":true,\"fixesApplied\":[\"normalized provider to wasm\",\"coerced latencyMs string to number\",\"coerced and clamped numeric scores into [0,1]\",\"reordered/clamped bbox coordinates into [0..100, 0..80]\"],\"humanReport\":[]}"
+        ],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "repair_generate_dirty_text_and_tokens",
+      "args": [
+        {
+          "id": "g2",
+          "kind": "generate",
+          "model": "qwen-mini",
+          "latencyMs": "55",
+          "output": {
+            "text": "  ok\u0001\n ",
+            "tokenIds": [
+              "7",
+              "42",
+              99
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "g2",
+          "kind": "generate",
+          "model": "qwen-mini",
+          "latencyMs": 55,
+          "output": {
+            "text": "ok",
+            "tokenIds": [
+              7,
+              42,
+              99
+            ]
+          },
+          "provider": "wasm"
+        },
+        "initialResult": {
+          "recordId": "g2",
+          "score": 20,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 0,
+              "passed": false
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "MISSING_PROVIDER",
+              "field": "provider",
+              "message": "Provider omitted; default to wasm.",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "STRING_TOKEN_ID",
+              "field": "output.tokenIds[0]",
+              "message": "Token ID \"7\" is a string and should be coerced to integer.",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "STRING_TOKEN_ID",
+              "field": "output.tokenIds[1]",
+              "message": "Token ID \"42\" is a string and should be coerced to integer.",
+              "mechanical": true
+            },
+            {
+              "checkId": "clean_labels_and_text",
+              "code": "DIRTY_TEXT",
+              "field": "output.text",
+              "message": "Generated text contains control characters or surrounding whitespace.",
+              "mechanical": true
+            },
+            {
+              "checkId": "finite_latency_metadata",
+              "code": "STRING_LATENCY",
+              "field": "latencyMs",
+              "message": "latencyMs \"55\" should be coerced to number.",
+              "mechanical": true
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "g2",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 1,
+        "ledger": [
+          {
+            "recordId": "g2",
+            "round": 1,
+            "scoreBefore": 20,
+            "scoreAfter": 100,
+            "passed": true,
+            "fixesApplied": [
+              "defaulted missing provider to wasm",
+              "coerced latencyMs string to number",
+              "trimmed control characters/whitespace from output.text",
+              "coerced string tokenIds to integers"
+            ],
+            "humanReport": []
+          }
+        ],
+        "ledgerLines": [
+          "{\"recordId\":\"g2\",\"round\":1,\"scoreBefore\":20,\"scoreAfter\":100,\"passed\":true,\"fixesApplied\":[\"defaulted missing provider to wasm\",\"coerced latencyMs string to number\",\"trimmed control characters/whitespace from output.text\",\"coerced string tokenIds to integers\"],\"humanReport\":[]}"
+        ],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "empty_model_and_label",
+      "args": [
+        {
+          "id": "e1",
+          "kind": "classify",
+          "model": "   ",
+          "provider": "wasm",
+          "latencyMs": 5,
+          "output": [
+            {
+              "label": "  ",
+              "score": 1
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "e1",
+          "kind": "classify",
+          "model": "   ",
+          "provider": "wasm",
+          "latencyMs": 5,
+          "output": [
+            {
+              "label": "  ",
+              "score": 1
+            }
+          ]
+        },
+        "initialResult": {
+          "recordId": "e1",
+          "score": 60,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "EMPTY_MODEL",
+              "field": "model",
+              "message": "Model identifier is empty and cannot be guessed.",
+              "mechanical": false
+            },
+            {
+              "checkId": "clean_labels_and_text",
+              "code": "EMPTY_LABEL",
+              "field": "output[0].label",
+              "message": "Item label is missing or empty and cannot be guessed.",
+              "mechanical": false
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "e1",
+          "score": 60,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "EMPTY_MODEL",
+              "field": "model",
+              "message": "Model identifier is empty and cannot be guessed.",
+              "mechanical": false
+            },
+            {
+              "checkId": "clean_labels_and_text",
+              "code": "EMPTY_LABEL",
+              "field": "output[0].label",
+              "message": "Item label is missing or empty and cannot be guessed.",
+              "mechanical": false
+            }
+          ]
+        },
+        "passed": false,
+        "rounds": 0,
+        "ledger": [],
+        "ledgerLines": [],
+        "humanReport": [
+          "model: Model identifier is empty and cannot be guessed.",
+          "output[0].label: Item label is missing or empty and cannot be guessed."
+        ],
+        "requiresHumanReview": true
+      }
+    },
+    {
+      "name": "empty_classify_output",
+      "args": [
+        {
+          "id": "e2",
+          "kind": "classify",
+          "model": "vit",
+          "provider": "cpu",
+          "latencyMs": 3,
+          "output": []
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "e2",
+          "kind": "classify",
+          "model": "vit",
+          "provider": "cpu",
+          "latencyMs": 3,
+          "output": []
+        },
+        "initialResult": {
+          "recordId": "e2",
+          "score": 75,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "normalized_scores",
+              "code": "EMPTY_OR_INVALID_OUTPUT",
+              "field": "output",
+              "message": "Output array is empty or malformed.",
+              "mechanical": false
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "e2",
+          "score": 75,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "normalized_scores",
+              "code": "EMPTY_OR_INVALID_OUTPUT",
+              "field": "output",
+              "message": "Output array is empty or malformed.",
+              "mechanical": false
+            }
+          ]
+        },
+        "passed": false,
+        "rounds": 0,
+        "ledger": [],
+        "ledgerLines": [],
+        "humanReport": [
+          "output: Output array is empty or malformed."
+        ],
+        "requiresHumanReview": true
+      }
+    },
+    {
+      "name": "zero_score_sum_classify",
+      "args": [
+        {
+          "id": "z1",
+          "kind": "classify",
+          "model": "vit",
+          "provider": "wasm",
+          "latencyMs": 4,
+          "output": [
+            {
+              "label": "a",
+              "score": 0
+            },
+            {
+              "label": "b",
+              "score": -0.02
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "z1",
+          "kind": "classify",
+          "model": "vit",
+          "provider": "wasm",
+          "latencyMs": 4,
+          "output": [
+            {
+              "label": "a",
+              "score": 0
+            },
+            {
+              "label": "b",
+              "score": 0
+            }
+          ]
+        },
+        "initialResult": {
+          "recordId": "z1",
+          "score": 75,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "normalized_scores",
+              "code": "SCORE_CLAMP_DRIFT",
+              "field": "output[1].score",
+              "message": "Score -0.02 has minor drift outside [0,1] and can be clamped.",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "ZERO_SCORE_SUM",
+              "field": "output",
+              "message": "Classification scores sum to zero and cannot be normalized.",
+              "mechanical": false
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "z1",
+          "score": 75,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "normalized_scores",
+              "code": "ZERO_SCORE_SUM",
+              "field": "output",
+              "message": "Classification scores sum to zero and cannot be normalized.",
+              "mechanical": false
+            }
+          ]
+        },
+        "passed": false,
+        "rounds": 1,
+        "ledger": [
+          {
+            "recordId": "z1",
+            "round": 1,
+            "scoreBefore": 75,
+            "scoreAfter": 75,
+            "passed": false,
+            "fixesApplied": [
+              "coerced and clamped numeric scores into [0,1]"
+            ],
+            "humanReport": [
+              "output: Classification scores sum to zero and cannot be normalized."
+            ]
+          }
+        ],
+        "ledgerLines": [
+          "{\"recordId\":\"z1\",\"round\":1,\"scoreBefore\":75,\"scoreAfter\":75,\"passed\":false,\"fixesApplied\":[\"coerced and clamped numeric scores into [0,1]\"],\"humanReport\":[\"output: Classification scores sum to zero and cannot be normalized.\"]}"
+        ],
+        "humanReport": [
+          "output: Classification scores sum to zero and cannot be normalized."
+        ],
+        "requiresHumanReview": true
+      }
+    },
+    {
+      "name": "limit_max_rounds_capped",
+      "args": [
+        {
+          "id": "l1",
+          "kind": "classify",
+          "model": " bert ",
+          "output": [
+            {
+              "label": "a",
+              "score": 0.4
+            },
+            {
+              "label": "b",
+              "score": 0.4
+            }
+          ]
+        },
+        null,
+        10
+      ],
+      "expected": {
+        "record": {
+          "id": "l1",
+          "kind": "classify",
+          "model": "bert",
+          "output": [
+            {
+              "label": "a",
+              "score": 0.5
+            },
+            {
+              "label": "b",
+              "score": 0.5
+            }
+          ],
+          "provider": "wasm",
+          "latencyMs": 0
+        },
+        "initialResult": {
+          "recordId": "l1",
+          "score": 40,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 0,
+              "passed": false
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "MODEL_WHITESPACE",
+              "field": "model",
+              "message": "Model identifier contains surrounding whitespace or control characters.",
+              "mechanical": true
+            },
+            {
+              "checkId": "valid_envelope",
+              "code": "MISSING_PROVIDER",
+              "field": "provider",
+              "message": "Provider omitted; default to wasm.",
+              "mechanical": true
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "UNNORMALIZED_SUM",
+              "field": "output",
+              "message": "Classification scores sum to 0.8000 instead of 1.",
+              "mechanical": true
+            },
+            {
+              "checkId": "finite_latency_metadata",
+              "code": "MISSING_LATENCY",
+              "field": "latencyMs",
+              "message": "latencyMs omitted; default to 0.",
+              "mechanical": true
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "l1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 1,
+        "ledger": [
+          {
+            "recordId": "l1",
+            "round": 1,
+            "scoreBefore": 40,
+            "scoreAfter": 100,
+            "passed": true,
+            "fixesApplied": [
+              "trimmed model whitespace/control chars",
+              "defaulted missing provider to wasm",
+              "defaulted missing latencyMs to 0",
+              "normalized classification score distribution to sum=1"
+            ],
+            "humanReport": []
+          }
+        ],
+        "ledgerLines": [
+          "{\"recordId\":\"l1\",\"round\":1,\"scoreBefore\":40,\"scoreAfter\":100,\"passed\":true,\"fixesApplied\":[\"trimmed model whitespace/control chars\",\"defaulted missing provider to wasm\",\"defaulted missing latencyMs to 0\",\"normalized classification score distribution to sum=1\"],\"humanReport\":[]}"
+        ],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "negative_latency_and_token",
+      "args": [
+        {
+          "id": "n1",
+          "kind": "generate",
+          "model": "gpt2",
+          "provider": "cpu",
+          "latencyMs": -5,
+          "output": {
+            "text": "hi",
+            "tokenIds": [
+              1,
+              -2
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "n1",
+          "kind": "generate",
+          "model": "gpt2",
+          "provider": "cpu",
+          "latencyMs": -5,
+          "output": {
+            "text": "hi",
+            "tokenIds": [
+              1,
+              -2
+            ]
+          }
+        },
+        "initialResult": {
+          "recordId": "n1",
+          "score": 60,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 0,
+              "passed": false
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "normalized_scores",
+              "code": "INVALID_TOKEN_ID",
+              "field": "output.tokenIds[1]",
+              "message": "Token ID \"-2\" is not a non-negative integer.",
+              "mechanical": false
+            },
+            {
+              "checkId": "finite_latency_metadata",
+              "code": "INVALID_LATENCY",
+              "field": "latencyMs",
+              "message": "latencyMs \"-5\" is invalid or negative.",
+              "mechanical": false
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "n1",
+          "score": 60,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 0,
+              "passed": false
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "normalized_scores",
+              "code": "INVALID_TOKEN_ID",
+              "field": "output.tokenIds[1]",
+              "message": "Token ID \"-2\" is not a non-negative integer.",
+              "mechanical": false
+            },
+            {
+              "checkId": "finite_latency_metadata",
+              "code": "INVALID_LATENCY",
+              "field": "latencyMs",
+              "message": "latencyMs \"-5\" is invalid or negative.",
+              "mechanical": false
+            }
+          ]
+        },
+        "passed": false,
+        "rounds": 0,
+        "ledger": [],
+        "ledgerLines": [],
+        "humanReport": [
+          "output.tokenIds[1]: Token ID \"-2\" is not a non-negative integer.",
+          "latencyMs: latencyMs \"-5\" is invalid or negative."
+        ],
+        "requiresHumanReview": true
+      }
+    },
+    {
+      "name": "unicode_labels_and_text",
+      "args": [
+        {
+          "id": "u1",
+          "kind": "generate",
+          "model": " café\b ",
+          "provider": "wasm",
+          "latencyMs": 9,
+          "output": {
+            "text": "  日本語 🔐\u0000 ",
+            "tokenIds": [
+              10,
+              20
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "u1",
+          "kind": "generate",
+          "model": "café",
+          "provider": "wasm",
+          "latencyMs": 9,
+          "output": {
+            "text": "日本語 🔐",
+            "tokenIds": [
+              10,
+              20
+            ]
+          }
+        },
+        "initialResult": {
+          "recordId": "u1",
+          "score": 60,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "MODEL_WHITESPACE",
+              "field": "model",
+              "message": "Model identifier contains surrounding whitespace or control characters.",
+              "mechanical": true
+            },
+            {
+              "checkId": "clean_labels_and_text",
+              "code": "DIRTY_TEXT",
+              "field": "output.text",
+              "message": "Generated text contains control characters or surrounding whitespace.",
+              "mechanical": true
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "u1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 1,
+        "ledger": [
+          {
+            "recordId": "u1",
+            "round": 1,
+            "scoreBefore": 60,
+            "scoreAfter": 100,
+            "passed": true,
+            "fixesApplied": [
+              "trimmed model whitespace/control chars",
+              "trimmed control characters/whitespace from output.text"
+            ],
+            "humanReport": []
+          }
+        ],
+        "ledgerLines": [
+          "{\"recordId\":\"u1\",\"round\":1,\"scoreBefore\":60,\"scoreAfter\":100,\"passed\":true,\"fixesApplied\":[\"trimmed model whitespace/control chars\",\"trimmed control characters/whitespace from output.text\"],\"humanReport\":[]}"
+        ],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "duplicate_classify_labels",
+      "args": [
+        {
+          "id": "dup1",
+          "kind": "classify",
+          "model": "clip",
+          "provider": "webgpu",
+          "latencyMs": 7,
+          "output": [
+            {
+              "label": "bird",
+              "score": 0.3
+            },
+            {
+              "label": "bird",
+              "score": 0.3
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "dup1",
+          "kind": "classify",
+          "model": "clip",
+          "provider": "webgpu",
+          "latencyMs": 7,
+          "output": [
+            {
+              "label": "bird",
+              "score": 0.5
+            },
+            {
+              "label": "bird",
+              "score": 0.5
+            }
+          ]
+        },
+        "initialResult": {
+          "recordId": "dup1",
+          "score": 75,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "normalized_scores",
+              "code": "UNNORMALIZED_SUM",
+              "field": "output",
+              "message": "Classification scores sum to 0.6000 instead of 1.",
+              "mechanical": true
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "dup1",
+          "score": 100,
+          "passThreshold": 80,
+          "passed": true,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": []
+        },
+        "passed": true,
+        "rounds": 1,
+        "ledger": [
+          {
+            "recordId": "dup1",
+            "round": 1,
+            "scoreBefore": 75,
+            "scoreAfter": 100,
+            "passed": true,
+            "fixesApplied": [
+              "normalized classification score distribution to sum=1"
+            ],
+            "humanReport": []
+          }
+        ],
+        "ledgerLines": [
+          "{\"recordId\":\"dup1\",\"round\":1,\"scoreBefore\":75,\"scoreAfter\":100,\"passed\":true,\"fixesApplied\":[\"normalized classification score distribution to sum=1\"],\"humanReport\":[]}"
+        ],
+        "humanReport": [],
+        "requiresHumanReview": false
+      }
+    },
+    {
+      "name": "invalid_kind_and_degenerate_bbox",
+      "args": [
+        {
+          "id": "inv1",
+          "kind": "detect",
+          "model": "yolo",
+          "provider": "wasm",
+          "latencyMs": 6,
+          "imageWidth": 100,
+          "imageHeight": 100,
+          "output": [
+            {
+              "label": "box",
+              "score": 0.5,
+              "bbox": [
+                10,
+                20,
+                10,
+                50
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "inv1",
+          "kind": "detect",
+          "model": "yolo",
+          "provider": "wasm",
+          "latencyMs": 6,
+          "imageWidth": 100,
+          "imageHeight": 100,
+          "output": [
+            {
+              "label": "box",
+              "score": 0.5,
+              "bbox": [
+                10,
+                20,
+                10,
+                50
+              ]
+            }
+          ]
+        },
+        "initialResult": {
+          "recordId": "inv1",
+          "score": 80,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_bbox_geometry",
+              "code": "DEGENERATE_BBOX",
+              "field": "output[0].bbox",
+              "message": "BBox [10,20,10,50] has zero or negative area.",
+              "mechanical": false
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "inv1",
+          "score": 80,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 25,
+              "passed": true
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 15,
+              "passed": true
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_bbox_geometry",
+              "code": "DEGENERATE_BBOX",
+              "field": "output[0].bbox",
+              "message": "BBox [10,20,10,50] has zero or negative area.",
+              "mechanical": false
+            }
+          ]
+        },
+        "passed": false,
+        "rounds": 0,
+        "ledger": [],
+        "ledgerLines": [],
+        "humanReport": [
+          "output[0].bbox: BBox [10,20,10,50] has zero or negative area."
+        ],
+        "requiresHumanReview": true
+      }
+    },
+    {
+      "name": "invalid_unknown_kind",
+      "args": [
+        {
+          "id": "inv2",
+          "kind": "segment",
+          "model": "sam",
+          "provider": "badprov",
+          "latencyMs": "oops",
+          "output": null
+        }
+      ],
+      "expected": {
+        "record": {
+          "id": "inv2",
+          "kind": "segment",
+          "model": "sam",
+          "provider": "badprov",
+          "latencyMs": "oops",
+          "output": null
+        },
+        "initialResult": {
+          "recordId": "inv2",
+          "score": 20,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 0,
+              "passed": false
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "UNKNOWN_KIND",
+              "field": "kind",
+              "message": "Unsupported inference kind: segment",
+              "mechanical": false
+            },
+            {
+              "checkId": "valid_envelope",
+              "code": "UNKNOWN_PROVIDER",
+              "field": "provider",
+              "message": "Unknown provider \"badprov\".",
+              "mechanical": false
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "EMPTY_OR_INVALID_OUTPUT",
+              "field": "output",
+              "message": "Output array is empty or malformed.",
+              "mechanical": false
+            },
+            {
+              "checkId": "finite_latency_metadata",
+              "code": "INVALID_LATENCY",
+              "field": "latencyMs",
+              "message": "latencyMs \"oops\" is invalid or negative.",
+              "mechanical": false
+            }
+          ]
+        },
+        "finalResult": {
+          "recordId": "inv2",
+          "score": 20,
+          "passThreshold": 80,
+          "passed": false,
+          "checkResults": [
+            {
+              "id": "valid_envelope",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "normalized_scores",
+              "weight": 25,
+              "threshold": 25,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "clean_labels_and_text",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 0,
+              "passed": false
+            },
+            {
+              "id": "valid_bbox_geometry",
+              "weight": 20,
+              "threshold": 20,
+              "earned": 20,
+              "passed": true
+            },
+            {
+              "id": "finite_latency_metadata",
+              "weight": 15,
+              "threshold": 15,
+              "earned": 0,
+              "passed": false
+            }
+          ],
+          "issues": [
+            {
+              "checkId": "valid_envelope",
+              "code": "UNKNOWN_KIND",
+              "field": "kind",
+              "message": "Unsupported inference kind: segment",
+              "mechanical": false
+            },
+            {
+              "checkId": "valid_envelope",
+              "code": "UNKNOWN_PROVIDER",
+              "field": "provider",
+              "message": "Unknown provider \"badprov\".",
+              "mechanical": false
+            },
+            {
+              "checkId": "normalized_scores",
+              "code": "EMPTY_OR_INVALID_OUTPUT",
+              "field": "output",
+              "message": "Output array is empty or malformed.",
+              "mechanical": false
+            },
+            {
+              "checkId": "finite_latency_metadata",
+              "code": "INVALID_LATENCY",
+              "field": "latencyMs",
+              "message": "latencyMs \"oops\" is invalid or negative.",
+              "mechanical": false
+            }
+          ]
+        },
+        "passed": false,
+        "rounds": 0,
+        "ledger": [],
+        "ledgerLines": [],
+        "humanReport": [
+          "kind: Unsupported inference kind: segment",
+          "provider: Unknown provider \"badprov\".",
+          "output: Output array is empty or malformed.",
+          "latencyMs: latencyMs \"oops\" is invalid or negative."
+        ],
+        "requiresHumanReview": true
+      }
+    }
+  ]
+}
