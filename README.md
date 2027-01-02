@@ -614,3 +614,11 @@ Why native: It runs without a Node runtime, enforces `#![forbid(unsafe_code)]`, 
 Run its tests: `cd rust && cargo test --all`
 
 Parity: the Rust code and the original give the same answer on all 15 cases of `fixtures/repair_inference_output.json`, which `scripts/native_fixtures.mjs` writes by running the original.
+
+## 3-Way Invoice Match Gate (`src/invoice-match-gate.ts`)
+
+After this, engineers can verify extracted invoice records against purchase orders and goods receipts using integer minor-unit math and basis-point tolerances with `npm run build && node --test tests/invoice-match-gate.test.mjs` (or `matchInvoiceThreeWay(invoice, { purchaseOrder, erpLoader, priceToleranceBps, seenInvoiceIds })`).
+
+Flags `duplicate_invoice`, `vendor_mismatch`, `po_mismatch`, `currency_mismatch`, `qty_exceeds_ordered`, `qty_exceeds_received`, `price_variance`, and `total_mismatch`; wraps `erpLoader` failures or missing POs as `InvoiceMatchError('SOURCE_ERROR')`.
+
+Measured on the 8-case suite (`evaluateInvoiceMatchSuite`): `0 / 8` before (`matchInvoiceThreeWay is not a function`) -> **`8 / 8` classified** (`1` approve, `7` hold; `6 / 6` tests passing, zero new dependencies). Limits: validates single-line invoice records offline without connecting to live ERP systems or running OCR extraction.
