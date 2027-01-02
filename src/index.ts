@@ -19,6 +19,7 @@ export * from './logistics-compliance';
 export * from './deal-underwriting-gate';
 export * from './verify-repair';
 export * from './ci-runner-planner';
+export * from './invoice-match-gate';
 
 // Opt-in paged-attention building blocks (not wired into EdgeInfer.generate).
 export {
